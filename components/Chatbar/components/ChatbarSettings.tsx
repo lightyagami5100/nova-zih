@@ -1,5 +1,4 @@
 import {
-  IconChartAreaLine,
   IconFileExport,
   IconSettings,
   IconVolume,
@@ -21,9 +20,8 @@ export const ChatbarSettings = () => {
   const { isMuted, toggleMute } = useSoundEffects();
 
   const {
-    state: { conversations, activeView },
+    state: { conversations },
     dispatch: homeDispatch,
-    setActiveView,
   } = useContext(HomeContext);
 
   const {
@@ -33,46 +31,41 @@ export const ChatbarSettings = () => {
   } = useContext(ChatbarContext);
 
   return (
-    <div className="flex flex-col space-y-0.5 border-t border-black/5 dark:border-white/10 pt-2 text-sm">
+    <div className="flex flex-col space-y-1 border-t border-black/[0.07] dark:border-white/[0.08] pt-3 text-sm">
       {conversations.length > 0 && (
         <ClearConversations onClearConversations={handleClearConversations} />
       )}
-
-      <SidebarButton
-        text="Wealth & Cash Flow"
-        icon={<IconChartAreaLine size={16} stroke={1.7} />}
-        active={activeView === 'finance'}
-        onClick={() => setActiveView(activeView === 'finance' ? 'chat' : 'finance')}
-      />
 
       <Import onImport={handleImportConversations} />
 
       <SidebarButton
         text={t('Export backup') || 'Export backup'}
-        icon={<IconFileExport size={16} stroke={1.7} />}
+        icon={<IconFileExport size={16} stroke={1.8} />}
         onClick={handleExportData}
       />
 
-      <SidebarButton
-        text={isMuted ? 'Unmute UI Sounds' : 'Mute UI Sounds'}
-        icon={
-          isMuted ? (
-            <IconVolumeOff size={16} stroke={1.7} />
+      <div className="flex items-center gap-1.5 pt-1">
+        <button
+          type="button"
+          onClick={() => homeDispatch({ field: 'isSettingsOpen', value: true })}
+          className="studio-card-subtle flex flex-1 items-center justify-center gap-2 rounded-2xl py-2.5 text-[13px] font-semibold hover:opacity-90 transition-opacity"
+        >
+          <IconSettings size={16} stroke={1.8} />
+          <span>{t('Settings') || 'Settings'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={toggleMute}
+          title={isMuted ? 'Unmute UI Sounds' : 'Mute UI Sounds'}
+          aria-label={isMuted ? 'Unmute UI Sounds' : 'Mute UI Sounds'}
+          className="studio-card-subtle flex h-10 w-10 items-center justify-center rounded-2xl text-[#5F5A54] dark:text-[#A69E94] hover:opacity-90 transition-opacity"
+        >
+          {isMuted ? (
+            <IconVolumeOff size={16} stroke={1.8} />
           ) : (
-            <IconVolume size={16} stroke={1.7} />
-          )
-        }
-        onClick={toggleMute}
-      />
-
-      <SidebarButton
-        text={t('Settings') || 'Settings'}
-        icon={<IconSettings size={16} stroke={1.7} />}
-        onClick={() => homeDispatch({ field: 'isSettingsOpen', value: true })}
-      />
-
-      <div className="pt-2 pb-0.5 text-center text-[11px] font-medium text-slate-400 dark:text-zinc-500">
-        NOVA Studio • Local-First AI
+            <IconVolume size={16} stroke={1.8} />
+          )}
+        </button>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { resolveOllamaHost } from '@/utils/server/ollamaHost';
+import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
 import { OllamaHealth } from '@/types/ollama';
 
 export const config = {
@@ -11,27 +11,60 @@ const handler = async (req: Request): Promise<Response> => {
   const timer = setTimeout(() => controller.abort(), 4000);
 
   try {
+    const authHeaders = buildOllamaHeaders();
     const [versionRes, psRes] = await Promise.all([
-      fetch(`${host}/api/version`, { signal: controller.signal, redirect: 'error' }),
-      fetch(`${host}/api/ps`, { signal: controller.signal, redirect: 'error' }).catch(() => null),
+      fetch(`${host}/api/version`, {
+        headers: authHeaders,
+        signal: controller.signal,
+        redirect: 'error',
+      }).catch(() => null),
+      fetch(`${host}/api/ps`, {
+        headers: authHeaders,
+        signal: controller.signal,
+        redirect: 'error',
+      }).catch(() => null),
     ]);
+
+    let ok = Boolean(versionRes && versionRes.ok);
+    let version: string | undefined;
+
+    if (versionRes && versionRes.ok) {
+      try {
+        const versionJson = await versionRes.json();
+        version = versionJson?.version;
+      } catch {
+        // ignore version parse issues
+      }
+    } else {
+      // Cloud Ollama endpoints (e.g. https://ollama.com) may not serve /api/version; fall back to /api/tags
+      const tagsRes = await fetch(`${host}/api/tags`, {
+        headers: authHeaders,
+        signal: controller.signal,
+        redirect: 'error',
+      }).catch(() => null);
+      if (tagsRes && tagsRes.ok) {
+        ok = true;
+        version = 'Cloud';
+      } else {
+        clearTimeout(timer);
+        const statusCode = tagsRes?.status ?? versionRes?.status;
+        const payload: OllamaHealth = {
+          ok: false,
+          host,
+          runningModels: [],
+          error: statusCode
+            ? `Ollama responded with HTTP ${statusCode}`
+            : 'Unable to reach Ollama endpoint',
+        };
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
 
     clearTimeout(timer);
 
-    if (!versionRes.ok) {
-      const payload: OllamaHealth = {
-        ok: false,
-        host,
-        runningModels: [],
-        error: `Ollama responded with HTTP ${versionRes.status}`,
-      };
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    const versionJson = await versionRes.json();
     let runningModels: OllamaHealth['runningModels'] = [];
 
     if (psRes && psRes.ok) {
@@ -49,8 +82,8 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const payload: OllamaHealth = {
-      ok: true,
-      version: versionJson?.version,
+      ok,
+      version,
       host,
       runningModels,
     };

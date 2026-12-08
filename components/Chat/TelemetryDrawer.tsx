@@ -42,7 +42,7 @@ export const TelemetryDrawer: FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-apple-blue/15 text-apple-blue">
+              <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-[#F48444]/20 text-[#F48444]">
                 <IconActivityHeartbeat size={18} />
               </span>
               <div>
@@ -64,13 +64,13 @@ export const TelemetryDrawer: FC = () => {
           </div>
 
           {/* Zero-Trust Privacy Card */}
-          <div className="glass-tile-sage rounded-2xl p-3.5 text-xs">
-            <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
+          <div className="glass-tile-emerald rounded-2xl p-3.5 text-xs">
+            <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-200 mb-1">
               <IconShieldLock size={15} />
-              <span>Zero-Trust Local Execution</span>
+              <span>Zero-Trust Execution</span>
             </div>
-            <div className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80 space-y-0.5">
-              <div>External Cloud API Calls: 0</div>
+            <div className="text-[11.5px] text-emerald-900/80 dark:text-emerald-200/85 space-y-0.5">
+              <div>Server-Enforced Host Allowlist</div>
               <div className="truncate font-mono">
                 Endpoint: {lastTelemetry?.host || ollamaHealth?.host || 'http://127.0.0.1:11434'}
               </div>
@@ -142,7 +142,7 @@ export const TelemetryDrawer: FC = () => {
                 </div>
                 <div className="h-2 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-apple-blue transition-all"
+                    className="h-full rounded-full bg-[#F48444] transition-all"
                     style={{ width: `${ctxPct}%` }}
                   />
                 </div>
@@ -167,7 +167,7 @@ export const TelemetryDrawer: FC = () => {
                       key={step}
                       className="flex items-center gap-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] px-3 py-2 font-mono text-[11px]"
                     >
-                      <IconArrowRight size={12} className="text-apple-blue shrink-0" />
+                      <IconArrowRight size={12} className="text-[#F48444] shrink-0" />
                       <span className="truncate">{step}</span>
                     </div>
                   ))}

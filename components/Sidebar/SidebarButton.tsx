@@ -13,8 +13,8 @@ export const SidebarButton: FC<Props> = ({ text, icon, onClick, active }) => {
       type="button"
       className={`flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl py-2 px-2.5 text-[13px] font-medium transition-all duration-150 ${
         active
-          ? 'bg-apple-blue/15 text-apple-blue dark:text-sky-400'
-          : 'text-slate-700 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10'
+          ? 'studio-pill-active'
+          : 'text-[#5F5A54] hover:bg-black/5 dark:text-[#A69E94] dark:hover:bg-white/10'
       }`}
       onClick={onClick}
     >

@@ -176,30 +176,32 @@ export const Chatbar = () => {
   const headerSlot = (
     <div className="flex items-center justify-between px-1 pt-0.5 pb-1">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-apple-blue to-sky-400 text-xs font-bold text-white shadow-glass-sm">
-          N
+        <div className="nova-orb flex h-8 w-8 items-center justify-center">
+          <div className="nova-orb-inner flex items-center justify-center text-[11px] font-extrabold text-[#FAF7F2]">
+            N
+          </div>
         </div>
         <div>
-          <div className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white leading-none">
+          <div className="text-[15px] font-extrabold tracking-tight leading-none">
             NOVA
           </div>
-          <div className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5">
-            Local Neural Studio
+          <div className="text-[11px] font-medium text-[#5F5A54] dark:text-[#A69E94] mt-0.5">
+            Personal Studio
           </div>
         </div>
       </div>
 
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium border ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
           ollamaHealth?.ok
-            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-            : 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300'
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            : 'bg-[#F48444]/15 text-[#F48444]'
         }`}
-        title={ollamaHealth?.ok ? `Ollama ${ollamaHealth.version || ''}` : 'Ollama offline'}
+        title={ollamaHealth?.ok ? `Ollama ${ollamaHealth.version || ''}` : 'Ollama standby'}
       >
         <span
           className={`h-1.5 w-1.5 rounded-full ${
-            ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-amber-400'
+            ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-[#F48444]'
           }`}
         />
         {ollamaHealth?.ok ? 'Online' : 'Offline'}

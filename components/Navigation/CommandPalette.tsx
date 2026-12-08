@@ -325,15 +325,15 @@ export const CommandPalette: FC = () => {
                   onClick={item.onSelect}
                   className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-all ${
                     active
-                      ? 'bg-apple-blue/15 text-slate-950 dark:bg-white/12 dark:text-white'
-                      : 'text-slate-700 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5'
+                      ? 'bg-[#F48444]/15 dark:bg-white/10'
+                      : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                       active
-                        ? 'bg-apple-blue text-white'
-                        : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-zinc-300'
+                        ? 'studio-pill-active'
+                        : 'studio-card-subtle text-[#5F5A54] dark:text-[#A69E94]'
                     }`}
                   >
                     {item.icon}

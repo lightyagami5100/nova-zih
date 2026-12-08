@@ -2,13 +2,12 @@ import {
   IconArrowDownRight,
   IconArrowUpRight,
   IconDownload,
-  IconHeartRateMonitor,
   IconPlus,
   IconSearch,
   IconSparkles,
-  IconTarget,
   IconTrash,
   IconUpload,
+  IconX,
 } from '@tabler/icons-react';
 import { FC, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -42,12 +41,60 @@ const QUICK_CATEGORIES = [
 ];
 
 const SEGMENT_COLORS = [
-  'bg-tint-bronze',
-  'bg-tint-champagne',
-  'bg-tint-sage',
-  'bg-tint-titanium',
-  'bg-tint-rose',
+  'bg-[#F48444]',
+  'bg-[#E8F042]',
+  'bg-[#6D28D9]',
+  'bg-[#38BDF8]',
+  'bg-[#10B981]',
 ];
+
+interface RingProps {
+  label: string;
+  percent: number;
+  color: string;
+}
+
+const ProgressRing: FC<RingProps> = ({ label, percent, color }) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const radius = 25;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="relative h-16 w-16 flex items-center justify-center">
+        <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke="rgba(255,255,255,0.14)"
+            strokeWidth="5.5"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className="transition-all duration-500"
+          />
+        </svg>
+        <span className="absolute text-[12.5px] font-bold text-[#FAF7F2] tabular-nums">
+          {clamped}%
+        </span>
+      </div>
+      <span className="text-[11.5px] font-medium text-white/70 text-center">
+        {label}
+      </span>
+    </div>
+  );
+};
 
 export const FinancialDashboard: FC<Props> = () => {
   const {
@@ -67,15 +114,18 @@ export const FinancialDashboard: FC<Props> = () => {
   const [timeframe, setTimeframe] = useState<'7d' | '30d' | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [panelTab, setPanelTab] = useState<'budgets' | 'goals' | 'mix'>('budgets');
+  const [activeModal, setActiveModal] = useState<'entry' | 'budget' | 'goal' | null>(
+    null,
+  );
 
-  // Quick Add Form
+  // Modal Form States
   const [newType, setNewType] = useState<'income' | 'expense'>('expense');
   const [newCategory, setNewCategory] = useState('Dining');
   const [newAmount, setNewAmount] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newDate, setNewDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  // Budget & Goal mini forms
   const [budgetCategory, setBudgetCategory] = useState('');
   const [budgetLimit, setBudgetLimit] = useState('');
   const [goalName, setGoalName] = useState('');
@@ -123,6 +173,7 @@ export const FinancialDashboard: FC<Props> = () => {
     persistTransactions([...transactions, item]);
     setNewAmount('');
     setNewDescription('');
+    setActiveModal(null);
     toast.success(`Logged ${newType}: ${currency}${parsedAmount.toFixed(2)}`);
   };
 
@@ -152,6 +203,7 @@ export const FinancialDashboard: FC<Props> = () => {
     persistBudgets(next);
     setBudgetCategory('');
     setBudgetLimit('');
+    setActiveModal(null);
     toast.success(`Set ${cleanCat} budget to ${currency}${limit}`);
   };
 
@@ -168,6 +220,7 @@ export const FinancialDashboard: FC<Props> = () => {
     ]);
     setGoalName('');
     setGoalTarget('');
+    setActiveModal(null);
     toast.success(`Created savings goal: ${goalName.trim()}`);
   };
 
@@ -239,6 +292,23 @@ export const FinancialDashboard: FC<Props> = () => {
     return map;
   }, [scopedTransactions]);
 
+  const budgetUsedPct = useMemo(() => {
+    const totalLimit = budgets.reduce((sum, b) => sum + b.limit, 0);
+    if (totalLimit <= 0) return 0;
+    const totalSpent = budgets.reduce(
+      (sum, b) => sum + (spentByCategory.get(b.category.toLowerCase()) || 0),
+      0,
+    );
+    return Math.min(100, Math.round((totalSpent / totalLimit) * 100));
+  }, [budgets, spentByCategory]);
+
+  const goalsFundedPct = useMemo(() => {
+    const totalTarget = savingsGoals.reduce((sum, g) => sum + g.target, 0);
+    if (totalTarget <= 0) return 0;
+    const totalSaved = savingsGoals.reduce((sum, g) => sum + g.saved, 0);
+    return Math.min(100, Math.round((totalSaved / totalTarget) * 100));
+  }, [savingsGoals]);
+
   const visibleLedger = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return scopedTransactions
@@ -268,34 +338,31 @@ export const FinancialDashboard: FC<Props> = () => {
     setActiveView('chat');
   };
 
-  const savingsTarget = settings.savingsGoalPercent ?? 20;
-  const withinRange = metrics.savingsRate >= savingsTarget;
-
   return (
-    <div className="flex-1 h-full overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-8">
-      <div className="mx-auto max-w-6xl space-y-5">
-        {/* Top Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="flex-1 h-full overflow-y-auto px-5 sm:px-8 py-5 sm:py-7 pb-24 sm:pb-10">
+      <div className="mx-auto max-w-[1220px] space-y-6">
+        {/* Studio Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              Conversational Local Wealth Studio
+            <div className="text-[12px] font-bold uppercase tracking-widest text-[#F48444]">
+              Wealth Studio • Personal Intelligence
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Wealth & Cash Flow
+            <h1 className="mt-1 text-3xl sm:text-[38px] font-bold tracking-[-0.025em] leading-tight">
+              Wealth &amp; Cash Flow
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="liquid-segment flex items-center text-xs font-medium">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="studio-pill flex items-center rounded-full p-1 text-[12.5px] font-semibold">
               {(['7d', '30d', 'all'] as const).map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
-                  className={`rounded-full px-3 py-1 uppercase transition-all ${
+                  className={`rounded-full px-3.5 py-1.5 uppercase transition-all ${
                     timeframe === tf
-                      ? 'liquid-segment-active'
-                      : 'text-slate-600 dark:text-zinc-400'
+                      ? 'studio-pill-active'
+                      : 'text-[#5F5A54] dark:text-[#A69E94]'
                   }`}
                 >
                   {tf}
@@ -318,19 +385,30 @@ export const FinancialDashboard: FC<Props> = () => {
             <button
               type="button"
               onClick={() => csvInputRef.current?.click()}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+              title="Import CSV"
+              className="studio-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
             >
-              <IconUpload size={14} />
-              <span>Import CSV</span>
+              <IconUpload size={15} />
+              <span>Import</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCsv}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+              title="Export CSV"
+              className="studio-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
             >
-              <IconDownload size={14} />
+              <IconDownload size={15} />
               <span>Export</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal('entry')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-[13px] font-bold transition-transform hover:scale-[1.02]"
+            >
+              <IconPlus size={16} stroke={2.3} />
+              <span>Log Entry</span>
             </button>
 
             <button
@@ -340,493 +418,540 @@ export const FinancialDashboard: FC<Props> = () => {
                   'Review my live financial ledger, budgets, and savings goals, and give me specific actions to hit my target.',
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-1.5 text-xs font-medium text-white shadow-glass-pill transition-all"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F48444] text-[#161514] px-4 py-2 text-[13px] font-bold transition-transform hover:scale-[1.02]"
             >
-              <IconSparkles size={14} />
-              <span>Ask Nova AI</span>
+              <IconSparkles size={15} />
+              <span>Ask Nova</span>
             </button>
           </div>
         </div>
 
-        {/* Hero Bento Row: Balance + 4 Tinted Macro Tiles | Cash Flow Chart */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-6 flex flex-col justify-between gap-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  Available Net Balance
-                </div>
-                <div className="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
-                  {currency}
-                  {metrics.netBalance.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
-                  <span>
-                    Base income: {currency}
-                    {baseIncome.toLocaleString()}
-                  </span>
-                  <span>•</span>
-                  <button
-                    type="button"
-                    onClick={() => homeDispatch({ field: 'isSettingsOpen', value: true })}
-                    className="text-apple-blue hover:underline font-medium"
-                  >
-                    Adjust profile
-                  </button>
-                </div>
+        {/* Hero Studio Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Dark Anchor Net Balance Card + 3 Progress Rings */}
+          <div className="studio-card-ink rounded-[30px] p-7 lg:col-span-4 flex flex-col justify-between gap-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-bold uppercase tracking-wider text-white/60">
+                  Net Balance
+                </span>
+                <button
+                  type="button"
+                  onClick={() => homeDispatch({ field: 'isSettingsOpen', value: true })}
+                  className="text-[12px] font-semibold text-[#E8F042] hover:underline"
+                >
+                  Base {currency}
+                  {baseIncome.toLocaleString()} ↗
+                </button>
               </div>
-
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-                  withinRange
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    withinRange ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`}
-                />
-                {withinRange
-                  ? `Within target (${savingsTarget}%+)`
-                  : `Below ${savingsTarget}% target`}
-              </span>
+              <div className="mt-2 text-4xl sm:text-[42px] font-extrabold tracking-tight tabular-nums text-[#FAF7F2]">
+                {currency}
+                {metrics.netBalance.toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="glass-tile-bronze rounded-2xl p-3">
-                <div className="text-[11px] font-medium text-amber-900/80 dark:text-amber-200/80">
-                  Income
-                </div>
-                <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {currency}
-                  {metrics.totalIncome.toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })}
-                </div>
-              </div>
-
-              <div className="glass-tile-rose rounded-2xl p-3">
-                <div className="text-[11px] font-medium text-rose-900/80 dark:text-rose-200/80">
-                  Expenses
-                </div>
-                <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {currency}
-                  {metrics.totalExpense.toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })}
-                </div>
-              </div>
-
-              <div className="glass-tile-sage rounded-2xl p-3">
-                <div className="text-[11px] font-medium text-emerald-900/80 dark:text-emerald-200/80">
-                  Net Saved
-                </div>
-                <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {currency}
-                  {metrics.netBalance.toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })}
-                </div>
-              </div>
-
-              <div className="glass-tile-champagne rounded-2xl p-3">
-                <div className="text-[11px] font-medium text-yellow-900/80 dark:text-amber-100/80">
-                  Savings Rate
-                </div>
-                <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {metrics.savingsRate.toFixed(1)}%
-                </div>
-              </div>
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
+              <ProgressRing
+                label="Savings"
+                percent={metrics.savingsRate}
+                color="#E8F042"
+              />
+              <ProgressRing
+                label="Budget Used"
+                percent={budgetUsedPct}
+                color="#F48444"
+              />
+              <ProgressRing
+                label="Goals Funded"
+                percent={goalsFundedPct}
+                color="#38BDF8"
+              />
             </div>
           </div>
 
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-6">
+          {/* Enlarged Cash Flow Trajectory */}
+          <div className="studio-card rounded-[30px] p-7 lg:col-span-5">
             <CashFlowChart
               transactions={scopedTransactions}
               baseIncome={baseIncome}
               currency={currency}
             />
           </div>
-        </div>
 
-        {/* Financial Health Score + Safe-to-Spend Daily Allowance + Budgets & Goals */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Health Score Card */}
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-4 flex flex-col justify-between gap-4">
-            <div className="flex items-start justify-between gap-2">
+          {/* Stacked Coral + Citron Insight Cards */}
+          <div className="lg:col-span-3 flex flex-col gap-5">
+            <div className="studio-card-coral rounded-[28px] p-6 flex-1 flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[12.5px] font-bold uppercase tracking-wider opacity-80">
+                  Safe to Spend Today
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    askNovaWithPrompt(
+                      'How should I optimize my daily safe-to-spend budget for the rest of this month?',
+                    )
+                  }
+                  aria-label="Ask Nova about daily allowance"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#161514] text-[#FAF7F2]"
+                >
+                  <IconArrowUpRight size={15} />
+                </button>
+              </div>
               <div>
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  <IconHeartRateMonitor size={15} className="text-apple-blue" />
-                  <span>Financial Health Score</span>
+                <div className="mt-2 text-3xl font-extrabold tabular-nums">
+                  {currency}
+                  {health.safeToSpendDaily.toFixed(2)}
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
+                <div className="mt-1 text-[12.5px] font-semibold opacity-80">
+                  {health.daysLeftInMonth} days left this month
+                </div>
+              </div>
+            </div>
+
+            <div className="studio-card-citron rounded-[28px] p-6 flex-1 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] font-bold uppercase tracking-wider opacity-80">
+                  Health Score
+                </span>
+                <span className="rounded-full bg-[#161514] text-[#FAF7F2] px-3 py-0.5 text-[12px] font-bold">
+                  Grade {health.grade}
+                </span>
+              </div>
+              <div>
+                <div className="mt-2 flex items-baseline gap-1.5">
+                  <span className="text-3xl font-extrabold tabular-nums">
                     {health.score}
                   </span>
-                  <span className="text-xs text-slate-400 dark:text-zinc-500">/ 100</span>
+                  <span className="text-[14px] font-bold opacity-70">/ 100</span>
+                </div>
+                <div className="mt-1 text-[12.5px] font-semibold opacity-80">
+                  Based on savings, budgets &amp; goals
                 </div>
               </div>
-              <span className="rounded-2xl bg-apple-blue/15 px-3 py-1 text-sm font-bold text-apple-blue">
-                Grade {health.grade}
-              </span>
             </div>
-
-            <div className="glass-tile-sage rounded-2xl p-3">
-              <div className="text-[11px] font-medium text-emerald-900/80 dark:text-emerald-200/80">
-                Safe to Spend Today ({health.daysLeftInMonth}d left in month)
-              </div>
-              <div className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">
-                {currency}
-                {health.safeToSpendDaily.toFixed(2)}{' '}
-                <span className="text-xs font-normal opacity-75">/ day</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {health.factors.map((f) => (
-                <div key={f.label} className="text-xs">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-medium text-slate-700 dark:text-zinc-300">
-                      {f.label}
-                    </span>
-                    <span className="tabular-nums text-slate-500 dark:text-zinc-400">
-                      {f.score}/{f.max}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-apple-blue transition-all"
-                      style={{ width: `${Math.round((f.score / f.max) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Monthly Category Budgets */}
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Monthly Budgets
-                </h2>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                  Chat-editable
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mb-3">
-                Try saying in chat: &ldquo;Set my Dining budget to $200&rdquo;
-              </p>
-
-              <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                {budgets.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-                    No category budgets configured yet.
-                  </div>
-                ) : (
-                  budgets.map((b) => {
-                    const spent = spentByCategory.get(b.category.toLowerCase()) || 0;
-                    const pct = Math.min(100, Math.round((spent / Math.max(b.limit, 1)) * 100));
-                    const barColor =
-                      spent > b.limit
-                        ? 'bg-rose-500'
-                        : pct >= 80
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-500';
-                    return (
-                      <div key={b.category} className="text-xs">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-medium text-slate-800 dark:text-zinc-200">
-                            {b.category}
-                          </span>
-                          <div className="flex items-center gap-2 tabular-nums">
-                            <span
-                              className={
-                                spent > b.limit
-                                  ? 'text-rose-500 font-semibold'
-                                  : 'text-slate-600 dark:text-zinc-300'
-                              }
-                            >
-                              {currency}
-                              {spent.toFixed(0)} / {currency}
-                              {b.limit.toFixed(0)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                persistBudgets(
-                                  budgets.filter((x) => x.category !== b.category),
-                                )
-                              }
-                              aria-label={`Remove ${b.category} budget`}
-                              className="text-slate-400 hover:text-rose-500"
-                            >
-                              <IconTrash size={12} />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${barColor}`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <form onSubmit={handleAddBudget} className="flex items-center gap-1.5 pt-2 border-t border-black/5 dark:border-white/10">
-              <input
-                type="text"
-                value={budgetCategory}
-                onChange={(e) => setBudgetCategory(e.target.value)}
-                placeholder="Category"
-                className="min-w-0 flex-1 rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-1.5 text-xs"
-              />
-              <input
-                type="number"
-                value={budgetLimit}
-                onChange={(e) => setBudgetLimit(e.target.value)}
-                placeholder="Limit"
-                className="w-20 rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-1.5 text-xs tabular-nums"
-              />
-              <button
-                type="submit"
-                aria-label="Add budget"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-apple-blue text-white"
-              >
-                <IconPlus size={14} />
-              </button>
-            </form>
-          </div>
-
-          {/* Savings Goals */}
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <IconTarget size={15} className="text-tint-bronze" />
-                  <span>Savings Goals</span>
-                </h2>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                  {savingsGoals.length} active
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mb-3">
-                Or say: &ldquo;Put $50 toward Emergency Fund goal&rdquo;
-              </p>
-
-              <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                {savingsGoals.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-                    Add a savings milestone below.
-                  </div>
-                ) : (
-                  savingsGoals.map((g) => {
-                    const pct = Math.min(
-                      100,
-                      Math.round((g.saved / Math.max(g.target, 1)) * 100),
-                    );
-                    return (
-                      <div
-                        key={g.id}
-                        className="rounded-2xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="font-semibold text-slate-900 dark:text-white truncate">
-                            {g.name}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleContributeGoal(g.id, 50)}
-                              className="rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
-                            >
-                              +{currency}50
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                persistGoals(savingsGoals.filter((x) => x.id !== g.id))
-                              }
-                              aria-label={`Delete ${g.name}`}
-                              className="text-slate-400 hover:text-rose-500 p-0.5"
-                            >
-                              <IconTrash size={12} />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-black/5 dark:bg-white/10 overflow-hidden mb-1">
-                          <div
-                            className="h-full rounded-full bg-tint-bronze transition-all"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-                          <span>
-                            {currency}
-                            {g.saved.toLocaleString()} / {currency}
-                            {g.target.toLocaleString()}
-                          </span>
-                          <span>{pct}%</span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <form onSubmit={handleAddGoal} className="flex items-center gap-1.5 pt-2 border-t border-black/5 dark:border-white/10">
-              <input
-                type="text"
-                value={goalName}
-                onChange={(e) => setGoalName(e.target.value)}
-                placeholder="Goal name"
-                className="min-w-0 flex-1 rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-1.5 text-xs"
-              />
-              <input
-                type="number"
-                value={goalTarget}
-                onChange={(e) => setGoalTarget(e.target.value)}
-                placeholder="Target"
-                className="w-20 rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-1.5 text-xs tabular-nums"
-              />
-              <button
-                type="submit"
-                aria-label="Add savings goal"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-apple-blue text-white"
-              >
-                <IconPlus size={14} />
-              </button>
-            </form>
           </div>
         </div>
 
-        {/* Middle Bento Row: Category Breakdown + Segmented Meter | Quick Log Transaction */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="liquid-glass rounded-3xl p-5 lg:col-span-5 flex flex-col justify-between">
+        {/* 4 Spacious Macro Summary Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="studio-card rounded-3xl p-5">
+            <div className="text-[12.5px] font-semibold text-[#5F5A54] dark:text-[#A69E94]">
+              Total Inflow
+            </div>
+            <div className="mt-1.5 text-2xl font-bold tabular-nums">
+              {currency}
+              {metrics.totalIncome.toLocaleString(undefined, {
+                maximumFractionDigits: 0,
+              })}
+            </div>
+          </div>
+
+          <div className="studio-card rounded-3xl p-5">
+            <div className="text-[12.5px] font-semibold text-[#5F5A54] dark:text-[#A69E94]">
+              Total Expenses
+            </div>
+            <div className="mt-1.5 text-2xl font-bold tabular-nums">
+              {currency}
+              {metrics.totalExpense.toLocaleString(undefined, {
+                maximumFractionDigits: 0,
+              })}
+            </div>
+          </div>
+
+          <div className="studio-card rounded-3xl p-5">
+            <div className="text-[12.5px] font-semibold text-[#5F5A54] dark:text-[#A69E94]">
+              Transactions
+            </div>
+            <div className="mt-1.5 text-2xl font-bold tabular-nums">
+              {scopedTransactions.length}
+            </div>
+          </div>
+
+          <div className="studio-card rounded-3xl p-5">
+            <div className="text-[12.5px] font-semibold text-[#5F5A54] dark:text-[#A69E94]">
+              Savings Rate
+            </div>
+            <div className="mt-1.5 text-2xl font-bold tabular-nums">
+              {metrics.savingsRate.toFixed(1)}%
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Workspace Row: Budgets / Goals / Breakdown | Recent Ledger */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Tabbed Planning Card */}
+          <div className="studio-card rounded-[30px] p-6 lg:col-span-5 flex flex-col justify-between gap-4">
             <div>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Spending Breakdown
-                </h2>
-                <span className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
-                  {metrics.topExpenseCategories.length} categories
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div className="studio-card-subtle inline-flex items-center rounded-full p-1 text-[12.5px] font-semibold">
+                  {(
+                    [
+                      { id: 'budgets', label: 'Budgets' },
+                      { id: 'goals', label: 'Goals' },
+                      { id: 'mix', label: 'Spending Mix' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setPanelTab(tab.id)}
+                      className={`rounded-full px-3.5 py-1.5 transition-all ${
+                        panelTab === tab.id
+                          ? 'studio-pill-active'
+                          : 'text-[#5F5A54] dark:text-[#A69E94]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {panelTab !== 'mix' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveModal(panelTab === 'budgets' ? 'budget' : 'goal')
+                    }
+                    className="studio-card-subtle inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-bold hover:opacity-85"
+                  >
+                    <IconPlus size={14} stroke={2.3} />
+                    <span>{panelTab === 'budgets' ? 'Add Budget' : 'Add Goal'}</span>
+                  </button>
+                )}
               </div>
 
-              {metrics.topExpenseCategories.length > 0 ? (
-                <>
-                  <div className="flex h-3.5 w-full gap-1 rounded-full bg-black/5 dark:bg-white/5 p-0.5 mb-4">
-                    {metrics.topExpenseCategories.map((cat, idx) => (
-                      <div
-                        key={cat.category}
-                        style={{ width: `${Math.max(cat.share, 6)}%` }}
-                        title={`${cat.category}: ${cat.share}%`}
-                        className={`h-full rounded-full ${
-                          SEGMENT_COLORS[idx % SEGMENT_COLORS.length]
-                        }`}
-                      />
-                    ))}
-                  </div>
+              {panelTab === 'budgets' && (
+                <div className="space-y-4">
+                  {budgets.length === 0 ? (
+                    <div className="py-10 text-center text-[13.5px] text-[#5F5A54] dark:text-[#A69E94]">
+                      No category budgets yet. Add one or tell chat: &ldquo;Set my Dining budget to $200&rdquo;.
+                    </div>
+                  ) : (
+                    budgets.map((b) => {
+                      const spent = spentByCategory.get(b.category.toLowerCase()) || 0;
+                      const pct = Math.min(
+                        100,
+                        Math.round((spent / Math.max(b.limit, 1)) * 100),
+                      );
+                      const barColor =
+                        spent > b.limit
+                          ? 'bg-rose-500'
+                          : pct >= 80
+                          ? 'bg-[#F48444]'
+                          : 'bg-[#E8F042]';
+                      return (
+                        <div key={b.category}>
+                          <div className="flex items-center justify-between text-[13.5px] mb-1.5">
+                            <span className="font-bold">{b.category}</span>
+                            <div className="flex items-center gap-2 tabular-nums">
+                              <span
+                                className={
+                                  spent > b.limit
+                                    ? 'text-rose-500 font-bold'
+                                    : 'text-[#5F5A54] dark:text-[#A69E94] font-semibold'
+                                }
+                              >
+                                {currency}
+                                {spent.toFixed(0)} / {currency}
+                                {b.limit.toFixed(0)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  persistBudgets(
+                                    budgets.filter((x) => x.category !== b.category),
+                                  )
+                                }
+                                aria-label={`Remove ${b.category} budget`}
+                                className="text-[#5F5A54] hover:text-rose-500"
+                              >
+                                <IconTrash size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${barColor}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
 
-                  <div className="space-y-2.5">
-                    {metrics.topExpenseCategories.map((cat, idx) => (
-                      <div
-                        key={cat.category}
-                        className="flex items-center justify-between text-xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+              {panelTab === 'goals' && (
+                <div className="space-y-3">
+                  {savingsGoals.length === 0 ? (
+                    <div className="py-10 text-center text-[13.5px] text-[#5F5A54] dark:text-[#A69E94]">
+                      No savings goals yet. Click + Add Goal or ask NOVA in chat.
+                    </div>
+                  ) : (
+                    savingsGoals.map((g) => {
+                      const pct = Math.min(
+                        100,
+                        Math.round((g.saved / Math.max(g.target, 1)) * 100),
+                      );
+                      return (
+                        <div
+                          key={g.id}
+                          className="studio-card-subtle rounded-2xl p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-[14px] font-bold truncate">
+                              {g.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleContributeGoal(g.id, 50)}
+                                className="rounded-full bg-[#E8F042] text-[#161514] px-2.5 py-0.5 text-[11.5px] font-bold"
+                              >
+                                +{currency}50
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  persistGoals(
+                                    savingsGoals.filter((x) => x.id !== g.id),
+                                  )
+                                }
+                                aria-label={`Delete ${g.name}`}
+                                className="text-[#5F5A54] hover:text-rose-500 p-1"
+                              >
+                                <IconTrash size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-black/[0.08] dark:bg-white/10 overflow-hidden mb-1.5">
+                            <div
+                              className="h-full rounded-full bg-[#F48444] transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[12px] font-semibold text-[#5F5A54] dark:text-[#A69E94] tabular-nums">
+                            <span>
+                              {currency}
+                              {g.saved.toLocaleString()} / {currency}
+                              {g.target.toLocaleString()}
+                            </span>
+                            <span>{pct}%</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {panelTab === 'mix' && (
+                <div>
+                  {metrics.topExpenseCategories.length > 0 ? (
+                    <>
+                      <div className="flex h-4 w-full gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.06] p-0.5 mb-5">
+                        {metrics.topExpenseCategories.map((cat, idx) => (
+                          <div
+                            key={cat.category}
+                            style={{ width: `${Math.max(cat.share, 6)}%` }}
+                            title={`${cat.category}: ${cat.share}%`}
+                            className={`h-full rounded-full ${
                               SEGMENT_COLORS[idx % SEGMENT_COLORS.length]
                             }`}
                           />
-                          <span className="truncate font-medium text-slate-800 dark:text-zinc-200">
-                            {cat.category}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                          <span className="text-slate-500 dark:text-zinc-400">
-                            {cat.share}%
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {currency}
-                            {cat.amount.toFixed(2)}
-                          </span>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="py-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No expenses logged in this timeframe.
+                      <div className="space-y-3">
+                        {metrics.topExpenseCategories.map((cat, idx) => (
+                          <div
+                            key={cat.category}
+                            className="flex items-center justify-between text-[13.5px]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`h-3 w-3 rounded-full shrink-0 ${
+                                  SEGMENT_COLORS[idx % SEGMENT_COLORS.length]
+                                }`}
+                              />
+                              <span className="truncate font-semibold">
+                                {cat.category}
+                              </span>
+                            </div>
+                            <span className="font-bold tabular-nums">
+                              {currency}
+                              {cat.amount.toLocaleString()} ({cat.share}%)
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="py-10 text-center text-[13.5px] text-[#5F5A54] dark:text-[#A69E94]">
+                      Log expenses to visualize your spending breakdown.
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-
-            <div className="mt-5 pt-4 border-t border-black/5 dark:border-white/10">
-              <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-2">
-                One-Click AI Analysis
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  {
-                    label: 'Audit spending',
-                    q: 'Audit my top spending categories and point out where I can cut 15% without hurting student life.',
-                  },
-                  {
-                    label: '30-day savings plan',
-                    q: 'Build a realistic 30-day savings plan based on my current income, budgets, and savings goals.',
-                  },
-                  {
-                    label: 'Chat-log demo',
-                    q: 'I spent $14.50 on campus lunch and $9 on Uber today.',
-                  },
-                ].map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() => askNovaWithPrompt(chip.q)}
-                    className="liquid-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-slate-700 dark:text-zinc-200"
-                  >
-                    <IconSparkles size={12} className="text-apple-blue" />
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
-          <form
-            onSubmit={handleAddTransaction}
-            className="liquid-glass rounded-3xl p-5 lg:col-span-7 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Log Transaction
-                </h2>
+          {/* Spacious Recent Activity Ledger */}
+          <div className="studio-card rounded-[30px] p-6 lg:col-span-7">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight">Recent Activity</h2>
+                <div className="text-[12.5px] text-[#5F5A54] dark:text-[#A69E94] tabular-nums">
+                  {visibleLedger.length} recorded entries
+                </div>
+              </div>
 
-                <div className="liquid-segment flex items-center text-xs font-medium">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex items-center">
+                  <IconSearch
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 text-[#5F5A54] dark:text-[#A69E94]"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search ledger..."
+                    className="studio-card-subtle rounded-full py-2 pl-9 pr-4 text-[13px] font-medium w-44"
+                  />
+                </div>
+
+                <div className="studio-card-subtle flex items-center rounded-full p-1 text-[12px] font-semibold">
+                  {(['all', 'income', 'expense'] as const).map((tp) => (
+                    <button
+                      key={tp}
+                      type="button"
+                      onClick={() => setTypeFilter(tp)}
+                      className={`rounded-full px-3 py-1 capitalize transition-all ${
+                        typeFilter === tp
+                          ? 'studio-pill-active'
+                          : 'text-[#5F5A54] dark:text-[#A69E94]'
+                      }`}
+                    >
+                      {tp}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {visibleLedger.length === 0 ? (
+              <div className="py-14 text-center text-[14px] text-[#5F5A54] dark:text-[#A69E94]">
+                No entries found. Click <span className="font-bold">+ Log Entry</span> or tell NOVA in chat.
+              </div>
+            ) : (
+              <div className="max-h-[380px] overflow-y-auto space-y-2.5 pr-1">
+                {visibleLedger.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="studio-card-subtle flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                          tx.type === 'income'
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                            : 'bg-[#F48444]/18 text-[#F48444]'
+                        }`}
+                      >
+                        {tx.type === 'income' ? (
+                          <IconArrowUpRight size={19} stroke={2.1} />
+                        ) : (
+                          <IconArrowDownRight size={19} stroke={2.1} />
+                        )}
+                      </span>
+
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold truncate">
+                          {tx.description || tx.category}
+                        </div>
+                        <div className="text-[12px] text-[#5F5A54] dark:text-[#A69E94] flex items-center gap-2 mt-0.5">
+                          <span className="font-semibold">{tx.category}</span>
+                          <span>•</span>
+                          <span className="tabular-nums">{tx.date}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span
+                        className={`text-[15px] font-bold tabular-nums ${
+                          tx.type === 'income'
+                            ? 'text-emerald-600 dark:text-emerald-300'
+                            : ''
+                        }`}
+                      >
+                        {tx.type === 'income' ? '+' : '-'}
+                        {currency}
+                        {tx.amount.toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(tx.id)}
+                        aria-label="Delete entry"
+                        className="rounded-full p-1.5 text-[#5F5A54] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                      >
+                        <IconTrash size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Studio Modals for Logging Transactions / Budgets / Goals */}
+      {activeModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="studio-card w-full max-w-md rounded-[30px] p-6 sm:p-7 shadow-studio-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-xl font-bold tracking-tight">
+                {activeModal === 'entry'
+                  ? 'Log Transaction'
+                  : activeModal === 'budget'
+                  ? 'Set Category Budget'
+                  : 'New Savings Goal'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="studio-card-subtle flex h-9 w-9 items-center justify-center rounded-full"
+              >
+                <IconX size={17} />
+              </button>
+            </div>
+
+            {activeModal === 'entry' && (
+              <form onSubmit={handleAddTransaction} className="space-y-4">
+                <div className="studio-card-subtle flex rounded-full p-1 text-[13px] font-semibold">
                   <button
                     type="button"
                     onClick={() => setNewType('expense')}
-                    className={`rounded-full px-3.5 py-1 transition-all ${
+                    className={`flex-1 rounded-full py-2 transition-all ${
                       newType === 'expense'
-                        ? 'liquid-segment-active'
-                        : 'text-slate-600 dark:text-zinc-400'
+                        ? 'bg-[#F48444] text-[#161514] font-bold'
+                        : 'text-[#5F5A54] dark:text-[#A69E94]'
                     }`}
                   >
                     Expense
@@ -834,229 +959,170 @@ export const FinancialDashboard: FC<Props> = () => {
                   <button
                     type="button"
                     onClick={() => setNewType('income')}
-                    className={`rounded-full px-3.5 py-1 transition-all ${
+                    className={`flex-1 rounded-full py-2 transition-all ${
                       newType === 'income'
-                        ? 'liquid-segment-active'
-                        : 'text-slate-600 dark:text-zinc-400'
+                        ? 'bg-[#E8F042] text-[#161514] font-bold'
+                        : 'text-[#5F5A54] dark:text-[#A69E94]'
                     }`}
                   >
                     Income
                   </button>
                 </div>
-              </div>
 
-              <div className="mb-3 flex flex-wrap gap-1.5">
-                {QUICK_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setNewCategory(cat)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                      newCategory === cat
-                        ? 'bg-apple-blue text-white shadow-glass-sm'
-                        : 'bg-black/5 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setNewCategory(cat)}
+                      className={`rounded-full px-3 py-1 text-[12px] font-semibold transition-all ${
+                        newCategory === cat
+                          ? 'studio-pill-active'
+                          : 'studio-card-subtle text-[#5F5A54] dark:text-[#A69E94]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                      Category
+                    </label>
+                    <input
+                      type="text"
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      className="studio-card-subtle w-full rounded-2xl px-3.5 py-2.5 text-[14px] font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                      Amount ({currency})
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={newAmount}
+                      onChange={(e) => setNewAmount(e.target.value)}
+                      placeholder="0.00"
+                      autoFocus
+                      className="studio-card-subtle w-full rounded-2xl px-3.5 py-2.5 text-[14px] font-bold tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                      Note
+                    </label>
+                    <input
+                      type="text"
+                      value={newDescription}
+                      onChange={(e) => setNewDescription(e.target.value)}
+                      placeholder="Campus coffee..."
+                      className="studio-card-subtle w-full rounded-2xl px-3.5 py-2.5 text-[14px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                      Date
+                    </label>
+                    <input
+                      type="date"
+                      value={newDate}
+                      onChange={(e) => setNewDate(e.target.value)}
+                      className="studio-card-subtle w-full rounded-2xl px-3.5 py-2.5 text-[14px]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] py-3 text-[14px] font-bold hover:opacity-90"
+                >
+                  Save Entry
+                </button>
+              </form>
+            )}
+
+            {activeModal === 'budget' && (
+              <form onSubmit={handleAddBudget} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
                     Category
                   </label>
                   <input
                     type="text"
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    placeholder="e.g. Dining"
-                    className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
+                    value={budgetCategory}
+                    onChange={(e) => setBudgetCategory(e.target.value)}
+                    placeholder="e.g. Dining, Textbooks, Transit"
+                    autoFocus
+                    className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
-                    Amount ({currency})
+                  <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                    Monthly Limit ({currency})
                   </label>
                   <input
                     type="number"
-                    step="0.01"
-                    min="0"
-                    value={newAmount}
-                    onChange={(e) => setNewAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm tabular-nums text-slate-900 dark:text-white focus:border-apple-blue/60"
+                    value={budgetLimit}
+                    onChange={(e) => setBudgetLimit(e.target.value)}
+                    placeholder="250"
+                    className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px] font-bold tabular-nums"
                   />
                 </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] py-3 text-[14px] font-bold"
+                >
+                  Save Budget
+                </button>
+              </form>
+            )}
 
+            {activeModal === 'goal' && (
+              <form onSubmit={handleAddGoal} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
-                    Date
+                  <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                    Goal Name
                   </label>
                   <input
-                    type="date"
-                    value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
-                    className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
+                    type="text"
+                    value={goalName}
+                    onChange={(e) => setGoalName(e.target.value)}
+                    placeholder="e.g. Emergency Fund, Laptop Upgrade"
+                    autoFocus
+                    className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px]"
                   />
                 </div>
-              </div>
-
-              <div className="mt-3">
-                <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-1">
-                  Note (optional)
-                </label>
-                <input
-                  type="text"
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="Merchant, textbook title, or context..."
-                  className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
-                />
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2.5 text-xs font-semibold text-white shadow-glass-pill transition-all active:scale-[0.98]"
-              >
-                <IconPlus size={15} stroke={2.2} />
-                Add Entry
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Bottom Bento Row: Transaction Report Ledger */}
-        <div className="liquid-glass rounded-3xl p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Transaction Report
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {visibleLedger.length} entries shown
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex items-center">
-                <IconSearch
-                  size={14}
-                  className="pointer-events-none absolute left-3 text-slate-400"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter category or note..."
-                  className="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] py-1.5 pl-8 pr-3 text-xs text-slate-900 dark:text-white placeholder-slate-400"
-                />
-              </div>
-
-              <div className="liquid-segment flex items-center text-xs font-medium">
-                {(['all', 'income', 'expense'] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    onClick={() => setTypeFilter(kind)}
-                    className={`rounded-full px-3 py-1 capitalize transition-all ${
-                      typeFilter === kind
-                        ? 'liquid-segment-active'
-                        : 'text-slate-600 dark:text-zinc-400'
-                    }`}
-                  >
-                    {kind}
-                  </button>
-                ))}
-              </div>
-            </div>
+                <div>
+                  <label className="block text-[12px] font-semibold mb-1.5 text-[#5F5A54] dark:text-[#A69E94]">
+                    Target Amount ({currency})
+                  </label>
+                  <input
+                    type="number"
+                    value={goalTarget}
+                    onChange={(e) => setGoalTarget(e.target.value)}
+                    placeholder="1000"
+                    className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px] font-bold tabular-nums"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] py-3 text-[14px] font-bold"
+                >
+                  Create Goal
+                </button>
+              </form>
+            )}
           </div>
-
-          {visibleLedger.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500 dark:text-zinc-400">
-              No matching transactions. Log an entry above, import CSV, or tell NOVA in chat!
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-black/5 dark:border-white/10">
-              <table className="min-w-full divide-y divide-black/5 dark:divide-white/10 text-left text-xs">
-                <thead className="bg-black/[0.02] dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
-                  <tr>
-                    <th className="py-3 pl-4 font-medium">Date</th>
-                    <th className="px-3 py-3 font-medium">Category</th>
-                    <th className="px-3 py-3 font-medium">Note</th>
-                    <th className="px-3 py-3 font-medium">Type</th>
-                    <th className="px-3 py-3 text-right font-medium">Amount</th>
-                    <th className="py-3 pr-4 text-right font-medium">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/5 dark:divide-white/[0.06]">
-                  {visibleLedger.map((tx) => (
-                    <tr
-                      key={tx.id}
-                      className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
-                    >
-                      <td className="whitespace-nowrap py-3 pl-4 tabular-nums text-slate-600 dark:text-zinc-300">
-                        {tx.date}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <span className="rounded-full bg-black/5 dark:bg-white/10 px-2.5 py-0.5 font-medium text-slate-800 dark:text-zinc-200">
-                          {tx.category}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-slate-600 dark:text-zinc-400 max-w-[240px] truncate">
-                        {tx.description || '—'}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
-                            tx.type === 'income'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                          }`}
-                        >
-                          {tx.type === 'income' ? (
-                            <IconArrowUpRight size={12} />
-                          ) : (
-                            <IconArrowDownRight size={12} />
-                          )}
-                          {tx.type}
-                        </span>
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums ${
-                          tx.type === 'income'
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-white'
-                        }`}
-                      >
-                        {tx.type === 'income' ? '+' : '-'}
-                        {currency}
-                        {Number(tx.amount).toFixed(2)}
-                      </td>
-                      <td className="whitespace-nowrap py-3 pr-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(tx.id)}
-                          aria-label="Delete transaction"
-                          className="rounded-full p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 };

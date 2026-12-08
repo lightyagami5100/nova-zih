@@ -37,7 +37,7 @@ import { KnowledgeView } from '@/components/Knowledge/KnowledgeView';
 import { Navbar } from '@/components/Mobile/Navbar';
 import { ModelsHub } from '@/components/Models/ModelsHub';
 import { CommandPalette } from '@/components/Navigation/CommandPalette';
-import { FloatingRail } from '@/components/Navigation/FloatingRail';
+import { StudioTopBar } from '@/components/Navigation/StudioTopBar';
 import { PromptsView } from '@/components/Prompts/PromptsView';
 import { FinancialDashboard } from '@/components/Settings/FinancialDashboard';
 
@@ -342,7 +342,7 @@ const Home = ({ defaultModelId }: Props) => {
 
       {selectedConversation && (
         <main
-          className={`nova-canvas flex h-screen w-screen flex-col overflow-hidden text-sm ${lightMode}`}
+          className={`studio-canvas flex h-screen w-screen flex-col overflow-hidden text-sm ${lightMode}`}
         >
           <div className="fixed top-0 left-0 right-0 z-30 sm:hidden">
             <Navbar
@@ -351,7 +351,9 @@ const Home = ({ defaultModelId }: Props) => {
             />
           </div>
 
-          <div className="relative z-10 flex h-full w-full pt-[52px] sm:pt-0 overflow-hidden">
+          <StudioTopBar />
+
+          <div className="relative z-10 flex flex-1 min-h-0 w-full pt-[56px] pb-[66px] sm:pt-0 sm:pb-0 overflow-hidden">
             <Chatbar />
 
             <div className="flex flex-1 min-w-0 h-full overflow-hidden">
@@ -363,8 +365,6 @@ const Home = ({ defaultModelId }: Props) => {
                 <Chat stopConversationRef={stopConversationRef} />
               )}
             </div>
-
-            <FloatingRail />
           </div>
 
           <TelemetryDrawer />

@@ -102,10 +102,10 @@ export const ConversationComponent = ({ conversation }: Props) => {
   return (
     <div className="group relative flex items-center">
       {isRenaming ? (
-        <div className="flex w-full items-center gap-2.5 rounded-2xl bg-black/5 dark:bg-white/10 border border-apple-blue/40 p-2.5 pr-14">
-          <IconMessage size={16} className="shrink-0 text-apple-blue" />
+        <div className="flex w-full items-center gap-2.5 rounded-2xl studio-card-subtle border-[#F48444]/50 p-3 pr-14">
+          <IconMessage size={16} className="shrink-0 text-[#F48444]" />
           <input
-            className="flex-1 min-w-0 bg-transparent text-left text-[13px] text-slate-900 dark:text-white outline-none"
+            className="flex-1 min-w-0 bg-transparent text-left text-[13.5px] font-medium outline-none"
             type="text"
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
@@ -116,10 +116,10 @@ export const ConversationComponent = ({ conversation }: Props) => {
       ) : (
         <button
           type="button"
-          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-all duration-150 ${
+          className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all duration-150 ${
             isSelected
-              ? 'liquid-segment-active'
-              : 'text-slate-700 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/[0.06]'
+              ? 'studio-pill-active'
+              : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.06]'
           }`}
           onClick={() => {
             handleSelectConversation(conversation);
@@ -130,24 +130,30 @@ export const ConversationComponent = ({ conversation }: Props) => {
           onDragStart={(e) => handleDragStart(e, conversation)}
         >
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
               isSelected
-                ? 'bg-apple-blue text-white'
-                : 'bg-black/5 dark:bg-white/10 text-slate-500 dark:text-zinc-400'
+                ? 'bg-white/15 dark:bg-black/15 text-current'
+                : 'bg-black/[0.06] dark:bg-white/10 text-[#5F5A54] dark:text-[#A69E94]'
             }`}
           >
             {conversation.pinned ? (
-              <IconPinFilled size={14} />
+              <IconPinFilled size={15} />
             ) : (
-              <IconMessage size={14} stroke={1.8} />
+              <IconMessage size={15} stroke={1.8} />
             )}
           </span>
 
           <div className="min-w-0 flex-1 pr-14">
-            <div className="truncate text-[13px] font-medium leading-tight">
+            <div className="truncate text-[13.5px] font-semibold leading-snug">
               {conversation.name}
             </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+            <div
+              className={`mt-0.5 flex items-center gap-1.5 text-[11.5px] truncate ${
+                isSelected
+                  ? 'opacity-75'
+                  : 'text-[#5F5A54] dark:text-[#A69E94]'
+              }`}
+            >
               <span className="truncate">{conversation.model?.name || 'Local'}</span>
               {conversation.messages?.length > 0 && (
                 <>

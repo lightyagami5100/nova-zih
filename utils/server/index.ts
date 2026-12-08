@@ -1,6 +1,7 @@
 import { ChatApiMessage, GenerationOptions } from '@/types/chat';
 import { API_TIMEOUT_DURATION } from '../app/const';
 import { parseNdjsonLines } from './ndjson';
+import { buildOllamaHeaders } from './ollamaHost';
 
 export class OllamaError extends Error {
   constructor(message: string) {
@@ -63,11 +64,11 @@ export const OllamaStream = async ({
 
   try {
     const res = await fetch(url, {
-      headers: {
+      headers: buildOllamaHeaders({
         Accept: 'application/x-ndjson, application/json',
         'Content-Type': 'application/json',
         'Cache-Control': 'no-cache',
-      },
+      }),
       method: 'POST',
       body: JSON.stringify({
         model,

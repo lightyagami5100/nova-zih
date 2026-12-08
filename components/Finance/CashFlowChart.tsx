@@ -55,10 +55,10 @@ export const CashFlowChart: FC<Props> = ({
     return out;
   }, [transactions, baseIncome]);
 
-  const width = 520;
-  const height = 190;
+  const width = 540;
+  const height = 220;
   const padX = 18;
-  const padY = 22;
+  const padY = 24;
 
   const { coords, pathD, areaD, minVal, maxVal } = useMemo(() => {
     const vals = points.map((p) => p.balance);
@@ -79,7 +79,6 @@ export const CashFlowChart: FC<Props> = ({
       return { x, y, ...p };
     });
 
-    // Smooth cubic bezier curve
     let line = `M ${pts[0].x} ${pts[0].y}`;
     for (let i = 0; i < pts.length - 1; i++) {
       const p0 = pts[i];
@@ -113,13 +112,13 @@ export const CashFlowChart: FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full justify-between">
-      <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-            Cash Flow Growth
+          <div className="text-[12.5px] font-bold uppercase tracking-wider text-[#5F5A54] dark:text-[#A69E94]">
+            Cash Flow Trajectory
           </div>
-          <div className="mt-0.5 flex items-baseline gap-2.5">
-            <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
+          <div className="mt-1 flex items-baseline gap-3">
+            <span className="text-3xl font-extrabold tracking-tight tabular-nums">
               {currency}
               {activePoint.balance.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -127,9 +126,9 @@ export const CashFlowChart: FC<Props> = ({
               })}
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+              className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold tabular-nums ${
                 growthPct >= 0
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
               }`}
             >
@@ -139,7 +138,7 @@ export const CashFlowChart: FC<Props> = ({
           </div>
         </div>
 
-        <div className="rounded-full bg-black/5 dark:bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:text-zinc-300 tabular-nums">
+        <div className="studio-card-subtle rounded-full px-3.5 py-1 text-[12px] font-semibold tabular-nums">
           {activePoint.date}
         </div>
       </div>
@@ -147,22 +146,21 @@ export const CashFlowChart: FC<Props> = ({
       <div className="relative w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-[175px] overflow-visible select-none"
+          className="w-full h-[210px] overflow-visible select-none"
           onMouseLeave={() => setHoverIdx(null)}
         >
           <defs>
-            <linearGradient id="novaAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#D4A276" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#D4A276" stopOpacity="0.0" />
+            <linearGradient id="novaStudioAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F48444" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#F48444" stopOpacity="0.0" />
             </linearGradient>
-            <linearGradient id="novaLineGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#9AA3B2" />
-              <stop offset="50%" stopColor="#D4A276" />
-              <stop offset="100%" stopColor="#7FA98B" />
+            <linearGradient id="novaStudioLineGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#6D28D9" />
+              <stop offset="50%" stopColor="#F48444" />
+              <stop offset="100%" stopColor="#E8F042" />
             </linearGradient>
           </defs>
 
-          {/* Subtle horizontal guide lines */}
           {[0.25, 0.5, 0.75].map((ratio) => {
             const y = padY + ratio * (height - padY * 2);
             return (
@@ -173,41 +171,39 @@ export const CashFlowChart: FC<Props> = ({
                 y1={y}
                 y2={y}
                 stroke="currentColor"
-                className="text-black/[0.06] dark:text-white/[0.07]"
+                className="text-black/[0.08] dark:text-white/[0.08]"
                 strokeDasharray="4 4"
               />
             );
           })}
 
-          <path d={areaD} fill="url(#novaAreaGrad)" />
+          <path d={areaD} fill="url(#novaStudioAreaGrad)" />
           <path
             d={pathD}
             fill="none"
-            stroke="url(#novaLineGrad)"
-            strokeWidth="2.75"
+            stroke="url(#novaStudioLineGrad)"
+            strokeWidth="3.25"
             strokeLinecap="round"
           />
 
-          {/* Active crosshair */}
           <line
             x1={activePoint.x}
             x2={activePoint.x}
             y1={padY}
             y2={height - padY}
             stroke="currentColor"
-            className="text-slate-400/40 dark:text-white/25"
+            className="text-[#5F5A54]/35 dark:text-white/25"
             strokeDasharray="3 3"
           />
           <circle
             cx={activePoint.x}
             cy={activePoint.y}
-            r="5.5"
-            className="fill-white dark:fill-[#181A20]"
-            stroke="#D4A276"
-            strokeWidth="3"
+            r="6"
+            className="fill-[#FCFBF8] dark:fill-[#181614]"
+            stroke="#F48444"
+            strokeWidth="3.5"
           />
 
-          {/* Invisible hover columns */}
           {coords.map((pt, idx) => (
             <rect
               key={idx}
@@ -222,13 +218,13 @@ export const CashFlowChart: FC<Props> = ({
           ))}
         </svg>
 
-        <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums px-1">
+        <div className="mt-2 flex items-center justify-between text-[12px] font-semibold text-[#5F5A54] dark:text-[#A69E94] tabular-nums px-1">
           <span>
             Low {currency}
             {minVal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </span>
           <span>
-            High {currency}
+            Peak {currency}
             {maxVal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </span>
         </div>
@@ -236,4 +232,3 @@ export const CashFlowChart: FC<Props> = ({
     </div>
   );
 };
-

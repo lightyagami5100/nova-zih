@@ -62,9 +62,9 @@ const Sidebar = <T,>({
   };
 
   return isOpen ? (
-    <div className="relative z-30 flex-none sm:py-3 sm:pl-3">
+    <div className="relative z-40 flex-none xl:py-3 xl:pl-4">
       <div
-        className={`fixed top-0 ${side}-0 z-40 flex h-full w-[276px] flex-none flex-col space-y-3 p-3 text-sm transition-all sm:relative sm:top-0 sm:h-full sm:rounded-3xl liquid-glass-elevated`}
+        className={`fixed top-0 ${side}-0 z-40 flex h-full w-[300px] flex-none flex-col space-y-4 p-4 text-sm transition-all xl:relative xl:top-0 xl:h-full xl:rounded-3xl studio-card shadow-studio-lg`}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0">{headerSlot}</div>
@@ -73,12 +73,12 @@ const Sidebar = <T,>({
             aria-label="Collapse sidebar"
             title="Collapse sidebar"
             onClick={toggleOpen}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#5F5A54] dark:text-[#A69E94] hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors"
           >
             {side === 'right' ? (
-              <IconLayoutSidebarRightCollapse size={16} stroke={1.7} />
+              <IconLayoutSidebarRightCollapse size={17} stroke={1.8} />
             ) : (
-              <IconLayoutSidebarLeftCollapse size={16} stroke={1.7} />
+              <IconLayoutSidebarLeftCollapse size={17} stroke={1.8} />
             )}
           </button>
         </div>
@@ -86,13 +86,13 @@ const Sidebar = <T,>({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="flex flex-1 cursor-pointer select-none items-center justify-center gap-2 rounded-2xl bg-apple-blue hover:bg-apple-blueHover px-3.5 py-2.5 text-[13px] font-medium text-white shadow-glass-pill transition-all duration-200 active:scale-[0.98]"
+            className="flex h-11 flex-1 cursor-pointer select-none items-center justify-center gap-2 rounded-2xl bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 text-[13.5px] font-bold transition-all duration-150 hover:opacity-90 active:scale-[0.98]"
             onClick={() => {
               handleCreateItem();
               handleSearchTerm('');
             }}
           >
-            <IconPlus size={16} stroke={2} />
+            <IconPlus size={17} stroke={2.2} />
             <span>{addItemButtonTitle}</span>
           </button>
 
@@ -100,10 +100,10 @@ const Sidebar = <T,>({
             type="button"
             title="New folder"
             aria-label="New folder"
-            className="liquid-pill flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl text-slate-700 dark:text-zinc-200"
+            className="studio-card-subtle flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl text-[#161514] dark:text-[#FAF7F2] hover:scale-[1.03] transition-transform"
             onClick={handleCreateFolder}
           >
-            <IconFolderPlus size={17} stroke={1.7} />
+            <IconFolderPlus size={18} stroke={1.8} />
           </button>
         </div>
 
@@ -113,9 +113,9 @@ const Sidebar = <T,>({
           onSearch={handleSearchTerm}
         />
 
-        <div className="flex-grow overflow-y-auto pr-0.5 space-y-2">
+        <div className="flex-grow overflow-y-auto pr-0.5 space-y-2.5">
           {items?.length > 0 && (
-            <div className="border-b border-black/5 dark:border-white/10 pb-2">
+            <div className="border-b border-black/[0.07] dark:border-white/[0.08] pb-2.5">
               {folderComponent}
             </div>
           )}
@@ -131,9 +131,9 @@ const Sidebar = <T,>({
               {itemComponent}
             </div>
           ) : (
-            <div className="mt-10 select-none text-center text-slate-400 dark:text-zinc-500">
+            <div className="mt-10 select-none text-center text-[#5F5A54] dark:text-[#A69E94]">
               <IconMessageOff className="mx-auto mb-2.5 opacity-60" size={28} stroke={1.5} />
-              <span className="text-xs font-medium">
+              <span className="text-[13px] font-medium">
                 {searchTerm ? 'No matching chats' : t('No conversations yet') || 'No conversations yet'}
               </span>
             </div>

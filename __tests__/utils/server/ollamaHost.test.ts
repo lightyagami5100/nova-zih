@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { resolveOllamaHost } from '@/utils/server/ollamaHost';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
 
 function makeReq(headerHost?: string): Request {
   const headers = new Headers();
@@ -27,6 +27,38 @@ describe('resolveOllamaHost SSRF protection', () => {
     expect(resolveOllamaHost(makeReq('http://user:pass@localhost:11434'))).toBe(fallback);
     expect(resolveOllamaHost(makeReq('file:///etc/passwd'))).toBe(fallback);
     expect(resolveOllamaHost(makeReq(), 'http://10.0.0.5:11434')).toBe(fallback);
+  });
+});
+
+describe('buildOllamaHeaders', () => {
+  const originalKey = process.env.OLLAMA_API_KEY;
+
+  afterEach(() => {
+    if (originalKey === undefined) {
+      delete process.env.OLLAMA_API_KEY;
+    } else {
+      process.env.OLLAMA_API_KEY = originalKey;
+    }
+  });
+
+  it('omits Authorization header when OLLAMA_API_KEY is unset or blank', () => {
+    delete process.env.OLLAMA_API_KEY;
+    expect(buildOllamaHeaders({ 'Content-Type': 'application/json' })).toEqual({
+      'Content-Type': 'application/json',
+    });
+
+    process.env.OLLAMA_API_KEY = '   ';
+    expect(buildOllamaHeaders({ 'Content-Type': 'application/json' })).toEqual({
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('attaches Bearer Authorization header when OLLAMA_API_KEY is set', () => {
+    process.env.OLLAMA_API_KEY = 'test-cloud-token';
+    expect(buildOllamaHeaders({ 'Content-Type': 'application/json' })).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer test-cloud-token',
+    });
   });
 });
 

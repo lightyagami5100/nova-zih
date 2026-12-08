@@ -21,6 +21,8 @@ export const Navbar: FC<Props> = ({
   const viewTitle =
     activeView === 'finance'
       ? 'Wealth & Cash Flow'
+      : activeView === 'knowledge'
+      ? 'Study Studio'
       : activeView === 'models'
       ? 'Models Hub'
       : activeView === 'prompts'
@@ -28,17 +30,17 @@ export const Navbar: FC<Props> = ({
       : selectedConversation.name;
 
   return (
-    <nav className="liquid-glass flex w-full items-center justify-between px-4 py-2.5 text-slate-900 dark:text-white">
+    <nav className="studio-card flex w-full items-center justify-between px-4 py-2.5">
       <button
         type="button"
         aria-label="Toggle conversations drawer"
         onClick={() => dispatch({ field: 'showChatbar', value: !showChatbar })}
-        className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+        className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
       >
-        <IconMenu2 size={18} stroke={1.8} />
+        <IconMenu2 size={18} stroke={1.9} />
       </button>
 
-      <div className="max-w-[200px] truncate text-sm font-semibold tracking-tight">
+      <div className="max-w-[200px] truncate text-[14px] font-bold tracking-tight">
         {viewTitle}
       </div>
 
@@ -46,9 +48,9 @@ export const Navbar: FC<Props> = ({
         type="button"
         aria-label="New conversation"
         onClick={onNewConversation}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-blue text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514]"
       >
-        <IconPlus size={16} stroke={2} />
+        <IconPlus size={16} stroke={2.2} />
       </button>
     </nav>
   );

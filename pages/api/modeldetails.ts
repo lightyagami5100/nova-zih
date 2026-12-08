@@ -1,4 +1,4 @@
-import { resolveOllamaHost } from '@/utils/server/ollamaHost';
+import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
 
 export const config = {
   runtime: 'edge',
@@ -19,7 +19,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const response = await fetch(`${host}/api/show`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildOllamaHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name }),
       redirect: 'error',
     });

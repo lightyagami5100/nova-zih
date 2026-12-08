@@ -35,12 +35,14 @@ export const useHomeInitialization = (
           dispatch({ field: 'longTermMemory', value: settings.longTermMemory });
         }
 
-        if (window.innerWidth < 768) {
+        if (window.innerWidth < 1280) {
           dispatch({ field: 'showChatbar', value: false });
         } else {
           const showChatbar = localStorage.getItem('showChatbar');
           if (showChatbar !== null) {
             dispatch({ field: 'showChatbar', value: showChatbar === 'true' });
+          } else {
+            dispatch({ field: 'showChatbar', value: false });
           }
         }
 

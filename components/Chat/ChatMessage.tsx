@@ -190,7 +190,7 @@ export const ChatMessage: FC<Props> = memo(
             <div className="liquid-glass-elevated w-full rounded-3xl p-4">
               <textarea
                 ref={textareaRef}
-                className="w-full resize-none rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] p-3 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
+                className="studio-card-subtle w-full resize-none rounded-2xl p-3 text-sm"
                 value={messageContent}
                 onChange={(e) => {
                   setMessageContent(e.target.value);
@@ -224,7 +224,7 @@ export const ChatMessage: FC<Props> = memo(
                 </button>
                 <button
                   type="button"
-                  className="rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-1.5 text-xs font-medium text-white shadow-glass-sm"
+                  className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-1.5 text-xs font-bold"
                   onClick={handleEditSubmit}
                   disabled={messageContent.trim().length === 0}
                 >
@@ -233,8 +233,8 @@ export const ChatMessage: FC<Props> = memo(
               </div>
             </div>
           ) : (
-            <div className="max-w-[85%] sm:max-w-[78%]">
-              <div className="liquid-glass-elevated rounded-[24px] rounded-tr-[8px] px-4 py-3 text-sm leading-relaxed text-slate-900 dark:text-zinc-100">
+            <div className="max-w-[85%] sm:max-w-[76%]">
+              <div className="studio-user-bubble rounded-[24px] rounded-br-[6px] px-5 py-3.5 text-[15.5px] leading-[1.6]">
                 {message.images && message.images.length > 0 && (
                   <div className="mb-2.5 flex flex-wrap gap-2">
                     {message.images.map((img, i) => (
@@ -257,7 +257,7 @@ export const ChatMessage: FC<Props> = memo(
                     {message.file.metadata?.kind === 'pdf' ? (
                       <IconFileTypePdf size={15} className="text-rose-500 shrink-0" />
                     ) : (
-                      <IconFileText size={15} className="text-apple-blue shrink-0" />
+                      <IconFileText size={15} className="text-[#F48444] shrink-0" />
                     )}
                     <span className="font-medium truncate max-w-[200px]">
                       {message.file.name}
@@ -316,33 +316,35 @@ export const ChatMessage: FC<Props> = memo(
 
     return (
       <div
-        className="group mx-auto max-w-3xl px-4 mb-6 animate-fade-in"
+        className="group mx-auto max-w-[820px] px-4 sm:px-6 mb-7 animate-fade-in"
         style={{ overflowWrap: 'anywhere' }}
       >
-        <div className="liquid-glass rounded-3xl p-4 sm:p-5">
+        <div className="studio-card rounded-[28px] p-6 sm:p-7">
           {/* Header Meta */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-apple-blue/15 text-apple-blue">
-                <IconSparkles size={15} stroke={1.8} />
+              <span className="nova-orb flex h-7 w-7 items-center justify-center">
+                <span className="nova-orb-inner flex items-center justify-center">
+                  <IconSparkles size={13} className="text-[#E8F042]" />
+                </span>
               </span>
-              <span className="text-xs font-semibold text-slate-900 dark:text-white">
+              <span className="text-[13px] font-bold tracking-tight">
                 NOVA
               </span>
               {(message.model || selectedConversation?.model?.name) && (
-                <span className="rounded-full bg-black/5 dark:bg-white/10 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:text-zinc-300">
+                <span className="studio-card-subtle rounded-full px-2.5 py-0.5 font-mono text-[11.5px] text-[#5F5A54] dark:text-[#A69E94]">
                   {message.model || selectedConversation?.model?.name}
                 </span>
               )}
               {message.timestamp && (
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                <span className="text-[12px] text-[#5F5A54] dark:text-[#A69E94] tabular-nums">
                   {formatTime(message.timestamp)}
                 </span>
               )}
             </div>
 
             {message.stats?.tokensPerSec && (
-              <span className="rounded-full border border-black/5 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+              <span className="studio-card-subtle rounded-full px-3 py-0.5 font-mono text-[11.5px] text-[#5F5A54] dark:text-[#A69E94] tabular-nums">
                 {message.stats.tokensPerSec} tok/s
               </span>
             )}
@@ -384,7 +386,7 @@ export const ChatMessage: FC<Props> = memo(
           )}
 
           {/* Message Body */}
-          <div className="prose prose-slate dark:prose-invert max-w-none text-sm leading-relaxed">
+          <div className="prose prose-slate dark:prose-invert max-w-none text-[15.5px] leading-[1.72]">
             <MemoizedReactMarkdown
               remarkPlugins={[remarkGfm, remarkMath]}
               components={{
@@ -443,45 +445,45 @@ export const ChatMessage: FC<Props> = memo(
 
           {/* Executed Financial Dashboard Action Receipt Cards */}
           {message.executedActions && message.executedActions.length > 0 && (
-            <div className="mt-3.5 space-y-2">
+            <div className="mt-4 space-y-2.5">
               {message.executedActions.map((act) => (
                 <div
                   key={act.id}
-                  className={`rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                  className={`rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px] ${
                     act.undone
-                      ? 'border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] opacity-60'
+                      ? 'studio-card-subtle opacity-60'
                       : act.txType === 'income'
-                      ? 'glass-tile-sage'
-                      : 'glass-tile-bronze'
+                      ? 'studio-card-citron'
+                      : 'studio-card-coral'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <IconChartAreaLine size={15} className="shrink-0" />
-                    <span className={`font-medium ${act.undone ? 'line-through' : ''}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IconChartAreaLine size={16} className="shrink-0" />
+                    <span className={`font-bold ${act.undone ? 'line-through' : ''}`}>
                       {act.summary}
                     </span>
                     {act.undone && (
-                      <span className="rounded-full bg-black/10 dark:bg-white/10 px-2 py-0.5 text-[10px]">
+                      <span className="rounded-full bg-black/15 px-2 py-0.5 text-[11px] font-semibold">
                         Reverted
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {!act.undone && onUndoAction && (
                       <button
                         type="button"
                         onClick={() => onUndoAction(messageIndex, act.id)}
-                        className="inline-flex items-center gap-1 rounded-full bg-black/10 dark:bg-white/15 hover:bg-black/20 dark:hover:bg-white/25 px-2.5 py-1 text-[11px] font-medium"
+                        className="inline-flex items-center gap-1 rounded-full bg-black/15 hover:bg-black/25 px-3 py-1 text-[12px] font-bold"
                       >
-                        <IconArrowBackUp size={12} />
+                        <IconArrowBackUp size={13} />
                         Undo
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setActiveView('finance')}
-                      className="rounded-full bg-apple-blue text-white px-2.5 py-1 text-[11px] font-medium"
+                      className="rounded-full bg-[#161514] text-[#FAF7F2] px-3.5 py-1 text-[12px] font-bold"
                     >
                       Open Wealth
                     </button>
@@ -508,7 +510,7 @@ export const ChatMessage: FC<Props> = memo(
                     }
                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       activeCitationIdx === idx
-                        ? 'bg-apple-blue text-white'
+                        ? 'studio-pill-active'
                         : 'bg-black/5 dark:bg-white/10 text-slate-700 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15'
                     }`}
                   >
@@ -555,8 +557,8 @@ export const ChatMessage: FC<Props> = memo(
                 >
                   {isMessageSpeaking ? (
                     <>
-                      <IconPlayerStop size={14} className="text-apple-blue" />
-                      <span className="text-apple-blue">Stop</span>
+                      <IconPlayerStop size={14} className="text-[#F48444]" />
+                      <span className="text-[#F48444]">Stop</span>
                     </>
                   ) : (
                     <>

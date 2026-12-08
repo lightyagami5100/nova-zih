@@ -8,6 +8,7 @@ import {
   IconMicrophone,
   IconPaperclip,
   IconPlayerStop,
+  IconPlus,
   IconRepeat,
   IconX,
 } from '@tabler/icons-react';
@@ -421,15 +422,27 @@ export const ChatInput = ({
   }, []);
 
   const approxTokens = Math.ceil(content.length / 4);
+  const [showActionMenu, setShowActionMenu] = useState(false);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
+        setShowActionMenu(false);
+      }
+    };
+    window.addEventListener('mousedown', onOutside);
+    return () => window.removeEventListener('mousedown', onOutside);
+  }, []);
 
   return (
-    <div className="pointer-events-none absolute bottom-16 sm:bottom-5 left-0 right-0 z-20 px-4">
-      <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-center relative">
-        <div className="mb-2.5 flex items-center gap-2">
+    <div className="pointer-events-none absolute bottom-[78px] sm:bottom-6 left-0 right-0 z-20 px-4 sm:px-6">
+      <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center relative">
+        <div className="mb-3 flex items-center gap-2">
           {messageIsStreaming && (
             <button
               type="button"
-              className="liquid-pill flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-rose-500 dark:text-rose-300"
+              className="studio-pill flex items-center gap-2 rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-rose-500 dark:text-rose-300"
               onClick={handleStopConversation}
             >
               <IconPlayerStop size={14} />
@@ -442,7 +455,7 @@ export const ChatInput = ({
             selectedConversation.messages.length > 0 && (
               <button
                 type="button"
-                className="liquid-pill flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+                className="studio-pill flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold hover:scale-[1.02] transition-transform"
                 onClick={onRegenerate}
               >
                 <IconRepeat size={13} />
@@ -455,9 +468,9 @@ export const ChatInput = ({
               type="button"
               aria-label="Scroll to bottom"
               onClick={onScrollDownClick}
-              className="liquid-pill flex h-8 w-8 items-center justify-center rounded-full text-slate-700 dark:text-zinc-200"
+              className="studio-pill flex h-9 w-9 items-center justify-center rounded-full"
             >
-              <IconArrowDown size={15} />
+              <IconArrowDown size={16} />
             </button>
           )}
         </div>
@@ -474,208 +487,289 @@ export const ChatInput = ({
           </div>
         )}
 
-        <div
-          onDrop={handleDrop}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          className={`liquid-glass-elevated w-full rounded-[28px] p-2.5 pl-4 pr-3 transition-all duration-200 ${
-            isDragging ? 'ring-2 ring-apple-blue scale-[1.01]' : ''
-          }`}
-        >
-          {(attachedFile || attachedImages.length > 0 || isParsingFile) && (
-            <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-black/5 dark:border-white/10 pb-2">
-              {isParsingFile && (
-                <span className="rounded-full bg-apple-blue/15 px-3 py-1 text-xs font-medium text-apple-blue animate-pulse">
-                  Reading attachment...
-                </span>
-              )}
+        <div className="flex w-full items-end gap-2.5">
+          {/* Detached Circular '+' Studio Action Button */}
+          <div ref={actionMenuRef} className="relative shrink-0 pb-1">
+            <button
+              type="button"
+              onClick={() => setShowActionMenu((v) => !v)}
+              aria-label="Workspace actions & attachments"
+              title="Attach files or toggle Finance / Study RAG"
+              className={`studio-pill flex h-12 w-12 items-center justify-center rounded-full transition-all duration-200 hover:scale-105 ${
+                showActionMenu
+                  ? 'bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] rotate-45'
+                  : ''
+              }`}
+            >
+              <IconPlus size={21} stroke={2.1} />
+            </button>
 
-              {attachedFile && (
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.06] px-3 py-1 text-xs">
-                  {attachedFile.metadata?.kind === 'pdf' ? (
-                    <IconFileTypePdf size={15} className="text-rose-500" />
-                  ) : (
-                    <IconFileText size={15} className="text-apple-blue" />
-                  )}
-                  <span className="max-w-[180px] truncate font-medium">
-                    {attachedFile.name}
-                  </span>
-                  {attachedFile.metadata?.pages && (
-                    <span className="text-slate-500 dark:text-zinc-400">
-                      {attachedFile.metadata.pages}p
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Remove attachment"
-                    onClick={() => setAttachedFile(null)}
-                    className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
-                  >
-                    <IconX size={13} />
-                  </button>
+            {showActionMenu && (
+              <div className="studio-card absolute bottom-14 left-0 z-50 w-72 rounded-3xl p-2.5 shadow-studio-lg">
+                <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5F5A54] dark:text-[#A69E94]">
+                  Studio Attachments & Modes
                 </div>
-              )}
 
-              {attachedImages.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="relative inline-flex items-center gap-2 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.06] p-1 pr-2 text-xs"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowActionMenu(false);
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
                 >
-                  <img
-                    src={img.dataUrl}
-                    alt={img.name}
-                    className="h-8 w-8 rounded-xl object-cover"
-                  />
-                  <span className="max-w-[110px] truncate">{img.name}</span>
-                  <button
-                    type="button"
-                    aria-label="Remove image"
-                    onClick={() =>
-                      setAttachedImages((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                    className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
-                  >
-                    <IconX size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-black/[0.06] dark:bg-white/10">
+                    <IconPaperclip size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <div>Attach File or Image</div>
+                    <div className="text-[11px] font-normal text-[#5F5A54] dark:text-[#A69E94]">
+                      PDF, code, markdown, PNG/JPEG
+                    </div>
+                  </div>
+                </button>
 
-          <textarea
-            ref={textareaRef}
-            className="w-full resize-none border-0 bg-transparent py-1.5 text-sm leading-relaxed text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none"
-            placeholder="Ask NOVA anything, say 'I spent $14 on coffee' to log expenses, or type /..."
-            value={content}
-            rows={1}
-            onCompositionStart={() => setIsTyping(true)}
-            onCompositionEnd={() => setIsTyping(false)}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-          />
-
-          <div className="mt-1.5 flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.py,image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) processFile(file);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Attach PDF, text, or image"
-                aria-label="Attach file"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-              >
-                <IconPaperclip size={17} stroke={1.8} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  homeDispatch({
-                    field: 'financeContextEnabled',
-                    value: !financeContextEnabled,
-                  })
-                }
-                title="Include live Wealth & Cash Flow ledger and agent actions"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                  financeContextEnabled
-                    ? 'glass-tile-bronze text-amber-900 dark:text-amber-200'
-                    : 'bg-black/5 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <IconChartAreaLine size={14} stroke={1.8} />
-                <span className="hidden xs:inline">Finance</span>
-                {financeContextEnabled && financialData.length > 0 && (
-                  <span className="opacity-75 tabular-nums">({financialData.length})</span>
-                )}
-              </button>
-
-              {activeKnowledgeCount > 0 ? (
                 <button
                   type="button"
                   onClick={() =>
-                    homeDispatch({ field: 'ragEnabled', value: !ragEnabled })
+                    homeDispatch({
+                      field: 'financeContextEnabled',
+                      value: !financeContextEnabled,
+                    })
                   }
-                  title="Toggle local BM25 Knowledge Base retrieval"
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                    ragEnabled
-                      ? 'glass-tile-sage text-emerald-900 dark:text-emerald-200'
-                      : 'bg-black/5 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  className="mt-1 flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F48444]/20 text-[#F48444]">
+                      <IconChartAreaLine size={16} />
+                    </span>
+                    <div>
+                      <div>Wealth Agent</div>
+                      <div className="text-[11px] font-normal text-[#5F5A54] dark:text-[#A69E94]">
+                        {financialData.length} ledger entries
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      financeContextEnabled
+                        ? 'bg-[#F48444] text-[#161514]'
+                        : 'bg-black/10 dark:bg-white/10 text-[#5F5A54] dark:text-[#A69E94]'
+                    }`}
+                  >
+                    {financeContextEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeKnowledgeCount > 0) {
+                      homeDispatch({ field: 'ragEnabled', value: !ragEnabled });
+                    } else {
+                      setShowActionMenu(false);
+                      setActiveView('knowledge');
+                    }
+                  }}
+                  className="mt-1 flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E8F042]/30 text-[#161514] dark:text-[#E8F042]">
+                      <IconDatabase size={16} />
+                    </span>
+                    <div>
+                      <div>Study Knowledge RAG</div>
+                      <div className="text-[11px] font-normal text-[#5F5A54] dark:text-[#A69E94]">
+                        {activeKnowledgeCount > 0
+                          ? `${activeKnowledgeCount} indexed docs`
+                          : 'Add PDFs or study notes'}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      activeKnowledgeCount > 0 && ragEnabled
+                        ? 'bg-[#E8F042] text-[#161514]'
+                        : 'bg-black/10 dark:bg-white/10 text-[#5F5A54] dark:text-[#A69E94]'
+                    }`}
+                  >
+                    {activeKnowledgeCount > 0 ? (ragEnabled ? 'ON' : 'OFF') : 'Open'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Floating Intelligence Pill Composer */}
+          <div
+            onDrop={handleDrop}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            className={`studio-card flex-1 rounded-[30px] px-3.5 py-2.5 shadow-studio-lg transition-all duration-200 ${
+              isDragging ? 'ring-2 ring-[#F48444] scale-[1.01]' : ''
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.py,image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) processFile(file);
+                e.target.value = '';
+              }}
+            />
+
+            {(attachedFile || attachedImages.length > 0 || isParsingFile) && (
+              <div className="mb-2.5 flex flex-wrap items-center gap-2 border-b border-black/[0.07] dark:border-white/[0.08] pb-2.5">
+                {isParsingFile && (
+                  <span className="rounded-full bg-[#F48444]/15 px-3 py-1 text-xs font-semibold text-[#F48444] animate-pulse">
+                    Reading attachment...
+                  </span>
+                )}
+
+                {attachedFile && (
+                  <div className="studio-card-subtle inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 text-xs font-semibold">
+                    {attachedFile.metadata?.kind === 'pdf' ? (
+                      <IconFileTypePdf size={15} className="text-rose-500" />
+                    ) : (
+                      <IconFileText size={15} className="text-[#F48444]" />
+                    )}
+                    <span className="max-w-[180px] truncate">{attachedFile.name}</span>
+                    {attachedFile.metadata?.pages && (
+                      <span className="opacity-65">{attachedFile.metadata.pages}p</span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Remove attachment"
+                      onClick={() => setAttachedFile(null)}
+                      className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                    >
+                      <IconX size={13} />
+                    </button>
+                  </div>
+                )}
+
+                {attachedImages.map((img, idx) => (
+                  <div
+                    key={idx}
+                    className="studio-card-subtle relative inline-flex items-center gap-2 rounded-2xl p-1 pr-2 text-xs font-medium"
+                  >
+                    <img
+                      src={img.dataUrl}
+                      alt={img.name}
+                      className="h-8 w-8 rounded-xl object-cover"
+                    />
+                    <span className="max-w-[110px] truncate">{img.name}</span>
+                    <button
+                      type="button"
+                      aria-label="Remove image"
+                      onClick={() =>
+                        setAttachedImages((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                    >
+                      <IconX size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-end gap-2.5">
+              {/* Chromatic Orb Anchor */}
+              <div className="pb-1.5 pl-0.5 hidden xs:block">
+                <div className="nova-orb h-7 w-7 flex items-center justify-center">
+                  <div className="nova-orb-inner" />
+                </div>
+              </div>
+
+              <textarea
+                ref={textareaRef}
+                className="flex-1 resize-none border-0 bg-transparent py-2 text-[15.5px] leading-relaxed placeholder-[#5F5A54]/75 dark:placeholder-[#A69E94]/70 focus:outline-none"
+                placeholder="Ask anything... (or 'I spent $14 on coffee')"
+                value={content}
+                rows={1}
+                onCompositionStart={() => setIsTyping(true)}
+                onCompositionEnd={() => setIsTyping(false)}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+              />
+
+              <div className="flex items-center gap-1.5 pb-0.5 shrink-0">
+                {financeContextEnabled && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      homeDispatch({ field: 'financeContextEnabled', value: false })
+                    }
+                    title="Wealth Agent active (click to toggle)"
+                    className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#F48444]/18 px-2.5 py-1 text-[11px] font-bold text-[#F48444]"
+                  >
+                    Wealth
+                  </button>
+                )}
+
+                {activeKnowledgeCount > 0 && ragEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => homeDispatch({ field: 'ragEnabled', value: false })}
+                    title="Study RAG active (click to toggle)"
+                    className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#E8F042]/25 px-2.5 py-1 text-[11px] font-bold text-[#161514] dark:text-[#E8F042]"
+                  >
+                    RAG
+                  </button>
+                )}
+
+                {content.length > 0 && (
+                  <span className="hidden md:inline text-[11px] font-mono text-[#5F5A54] dark:text-[#A69E94] tabular-nums pr-1">
+                    ~{approxTokens}t
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  title={isListening ? 'Stop voice dictation' : 'Voice dictation'}
+                  aria-label="Voice dictation"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+                    isListening
+                      ? 'bg-rose-500 text-white animate-pulse'
+                      : 'text-[#5F5A54] dark:text-[#A69E94] hover:bg-black/[0.06] dark:hover:bg-white/10'
                   }`}
                 >
-                  <IconDatabase size={14} stroke={1.8} />
-                  <span className="hidden sm:inline">RAG ({activeKnowledgeCount})</span>
+                  <IconMicrophone size={18} stroke={1.9} />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveView('knowledge')}
-                  title="Upload study PDFs or notes to Knowledge Base"
-                  className="hidden sm:inline-flex items-center gap-1 rounded-full bg-black/5 dark:bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                >
-                  <IconDatabase size={13} />
-                  <span>+ Docs</span>
-                </button>
-              )}
 
-              <button
-                type="button"
-                onClick={toggleListening}
-                title={isListening ? 'Stop voice dictation' : 'Start voice dictation'}
-                aria-label="Voice dictation"
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
-                  isListening
-                    ? 'bg-rose-500 text-white animate-pulse'
-                    : 'text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
-                }`}
-              >
-                <IconMicrophone size={17} stroke={1.8} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              {content.length > 0 && (
-                <span className="hidden sm:inline text-[11px] font-mono text-slate-400 dark:text-zinc-500 tabular-nums">
-                  ~{approxTokens} tok
-                </span>
-              )}
-
-              {messageIsStreaming ? (
-                <button
-                  type="button"
-                  onClick={handleStopConversation}
-                  aria-label="Stop generation"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500 text-white shadow-glass-sm hover:bg-rose-600 transition-all"
-                >
-                  <IconPlayerStop size={16} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSend}
-                  disabled={
-                    isParsingFile ||
-                    (!content.trim() && !attachedFile && attachedImages.length === 0)
-                  }
-                  aria-label="Send message"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-apple-blue text-white shadow-glass-sm hover:bg-apple-blueHover disabled:opacity-35 transition-all active:scale-95"
-                >
-                  <IconArrowUp size={17} stroke={2.2} />
-                </button>
-              )}
+                {messageIsStreaming ? (
+                  <button
+                    type="button"
+                    onClick={handleStopConversation}
+                    aria-label="Stop generation"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-500 text-white hover:bg-rose-600 transition-all"
+                  >
+                    <IconPlayerStop size={17} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    disabled={
+                      isParsingFile ||
+                      (!content.trim() && !attachedFile && attachedImages.length === 0)
+                    }
+                    aria-label="Send message"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] hover:opacity-90 disabled:opacity-30 transition-all active:scale-95"
+                  >
+                    <IconArrowUp size={18} stroke={2.4} />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

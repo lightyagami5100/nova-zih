@@ -89,10 +89,10 @@ const Folder = ({
     <>
       <div className="group relative flex items-center">
         {isRenaming ? (
-          <div className="flex w-full items-center gap-2 rounded-2xl bg-black/5 dark:bg-white/10 p-2.5 pr-14">
-            <IconFolder size={16} className="shrink-0 text-apple-blue" />
+          <div className="flex w-full items-center gap-2 rounded-2xl studio-card-subtle p-2.5 pr-14">
+            <IconFolder size={16} className="shrink-0 text-[#F48444]" />
             <input
-              className="flex-1 min-w-0 bg-transparent text-left text-[13px] text-slate-900 dark:text-white outline-none"
+              className="flex-1 min-w-0 bg-transparent text-left text-[13.5px] font-medium outline-none"
               type="text"
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}

@@ -96,7 +96,7 @@ export const VariableModal: FC<Props> = ({
               </label>
               <textarea
                 ref={index === 0 ? nameInputRef : undefined}
-                className="w-full resize-none rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
+                className="studio-card-subtle w-full resize-none rounded-2xl px-3.5 py-2.5 text-sm"
                 placeholder={`Enter value for ${variable.key}...`}
                 value={variable.value}
                 onChange={(e) => handleChange(index, e.target.value)}
@@ -116,7 +116,7 @@ export const VariableModal: FC<Props> = ({
           </button>
           <button
             type="button"
-            className="rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-medium text-white shadow-glass-pill"
+            className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-5 py-2 text-xs font-bold"
             onClick={handleSubmit}
           >
             Insert Prompt

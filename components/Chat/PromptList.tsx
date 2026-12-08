@@ -26,7 +26,7 @@ export const PromptList: FC<Props> = ({
           key={prompt.id}
           className={`cursor-pointer rounded-xl px-3 py-2 text-sm transition-colors ${
             index === activePromptIndex
-              ? 'bg-apple-blue text-white'
+              ? 'studio-pill-active'
               : 'text-slate-800 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/10'
           }`}
           onClick={(e) => {

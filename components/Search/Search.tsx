@@ -28,11 +28,11 @@ const Search: FC<Props> = ({ placeholder, searchTerm, onSearch }) => {
   return (
     <div className="relative flex items-center">
       <IconSearch
-        size={15}
-        className="pointer-events-none absolute left-3 text-slate-400 dark:text-zinc-500"
+        size={16}
+        className="pointer-events-none absolute left-3.5 text-[#5F5A54] dark:text-[#A69E94]"
       />
       <input
-        className="w-full flex-1 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.05] py-2 pl-9 pr-8 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:border-apple-blue/60 focus:bg-white/70 dark:focus:bg-white/10 transition-all"
+        className="studio-card-subtle w-full flex-1 rounded-2xl py-2.5 pl-10 pr-8 text-[13.5px] font-medium placeholder-[#5F5A54]/70 dark:placeholder-[#A69E94]/60 focus:border-[#F48444] transition-all"
         type="text"
         placeholder={t(placeholder) || placeholder}
         value={localTerm}

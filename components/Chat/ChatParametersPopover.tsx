@@ -44,7 +44,7 @@ export const ChatParametersPopover: FC<Props> = ({
     <div className="liquid-glass-elevated w-[340px] sm:w-[390px] rounded-3xl p-4 text-slate-900 dark:text-white animate-scale-in">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <IconAdjustmentsHorizontal size={17} className="text-apple-blue" />
+          <IconAdjustmentsHorizontal size={17} className="text-[#F48444]" />
           <span className="text-sm font-semibold">Model Parameters & Persona</span>
         </div>
         <button
@@ -80,9 +80,9 @@ export const ChatParametersPopover: FC<Props> = ({
                 onClick={() => onUpdateField('temperature', stepVal)}
                 className={`h-7 rounded-lg transition-all duration-150 ${
                   isExact
-                    ? 'bg-apple-blue ring-2 ring-apple-blue/40 scale-105'
+                    ? 'bg-[#E8F042] text-[#161514] ring-2 ring-[#E8F042]/40 scale-105'
                     : active
-                    ? 'bg-slate-800/80 dark:bg-white/80'
+                    ? 'bg-[#161514] dark:bg-white/80'
                     : 'bg-black/10 dark:bg-white/10 hover:bg-black/20 dark:hover:bg-white/20'
                 }`}
               />
@@ -133,10 +133,10 @@ export const ChatParametersPopover: FC<Props> = ({
                     onUpdateField('temperature', persona.temperature);
                   }
                 }}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
+                className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all ${
                   active
-                    ? 'bg-apple-blue text-white shadow-glass-sm'
-                    : 'bg-black/5 dark:bg-white/[0.07] text-slate-700 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15'
+                    ? 'studio-pill-active'
+                    : 'studio-card-subtle text-[#5F5A54] dark:text-[#A69E94]'
                 }`}
               >
                 {persona.name}
@@ -156,7 +156,7 @@ export const ChatParametersPopover: FC<Props> = ({
           value={conversation.prompt || ''}
           onChange={(e) => onUpdateField('prompt', e.target.value)}
           placeholder="Define how NOVA should reason and respond..."
-          className="w-full resize-none rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] p-2.5 text-xs leading-relaxed text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:border-apple-blue/60"
+          className="studio-card-subtle w-full resize-none rounded-2xl p-2.5 text-xs leading-relaxed"
         />
       </div>
 
@@ -217,7 +217,7 @@ export const ChatParametersPopover: FC<Props> = ({
               step={0.05}
               value={opts.top_p ?? DEFAULT_TOP_P}
               onChange={(e) => updateOption('top_p', parseFloat(e.target.value))}
-              className="w-full accent-apple-blue"
+              className="w-full accent-[#F48444]"
             />
           </div>
 
@@ -232,7 +232,7 @@ export const ChatParametersPopover: FC<Props> = ({
               step={0.05}
               value={opts.repeat_penalty ?? DEFAULT_REPEAT_PENALTY}
               onChange={(e) => updateOption('repeat_penalty', parseFloat(e.target.value))}
-              className="w-full accent-apple-blue"
+              className="w-full accent-[#F48444]"
             />
           </div>
         </div>

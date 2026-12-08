@@ -1,18 +1,12 @@
 import {
-  IconActivityHeartbeat,
   IconAdjustmentsHorizontal,
-  IconBrain,
+  IconArrowUpRight,
   IconChartAreaLine,
-  IconCheck,
-  IconChevronDown,
   IconClearAll,
   IconClipboard,
-  IconCpu,
   IconDownload,
-  IconEye,
   IconPlayerPause,
   IconPlayerPlay,
-  IconRefresh,
   IconSparkles,
 } from '@tabler/icons-react';
 import {
@@ -98,8 +92,6 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
       savingsGoals,
       knowledgeDocs,
       ragEnabled,
-      isTelemetryOpen,
-      showChatbar,
     },
     handleUpdateConversation,
     dispatch: homeDispatch,
@@ -112,8 +104,6 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
   const [autoScrollEnabled, setAutoScrollEnabled] = useState<boolean>(true);
   const [autoScrollLocked, setAutoScrollLocked] = useState<boolean>(false);
   const [showParamsPopover, setShowParamsPopover] = useState<boolean>(false);
-  const [showModelPopover, setShowModelPopover] = useState<boolean>(false);
-  const [modelSearch, setModelSearch] = useState<string>('');
   const [confirmClear, setConfirmClear] = useState<boolean>(false);
   const [showScrollDownButton, setShowScrollDownButton] = useState<boolean>(false);
 
@@ -122,17 +112,10 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const modelPopoverRef = useRef<HTMLDivElement>(null);
   const paramsPopoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
-      if (
-        modelPopoverRef.current &&
-        !modelPopoverRef.current.contains(e.target as Node)
-      ) {
-        setShowModelPopover(false);
-      }
       if (
         paramsPopoverRef.current &&
         !paramsPopoverRef.current.contains(e.target as Node)
@@ -464,7 +447,7 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
               {onRetry && (
                 <button
                   type="button"
-                  className="rounded-full bg-apple-blue px-3.5 py-1 text-xs font-medium text-white"
+                  className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-3.5 py-1 text-xs font-bold"
                   onClick={() => {
                     toast.dismiss(toastObj.id);
                     onRetry();
@@ -921,332 +904,190 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
     }
   }, [currentMessage, handleSend, selectedConversation]);
 
-  const filteredModels = useMemo(() => {
-    const q = modelSearch.trim().toLowerCase();
-    if (!q) return models;
-    return models.filter((m) => m.name.toLowerCase().includes(q));
-  }, [models, modelSearch]);
-
-  const activeModel = useMemo(
-    () =>
-      models.find((m) => m.name === selectedConversation?.model?.name) ||
-      selectedConversation?.model,
-    [models, selectedConversation?.model],
-  );
-
   const starterCards = [
     {
-      title: 'Log expense & update Wealth',
-      subtitle: 'Try: "I spent $14.50 on campus lunch and $9 on Uber"',
+      title: 'Log Expense & Wealth',
+      subtitle: '"I spent $14.50 on campus lunch and $9 on Uber"',
       finance: true,
+      cardClass: 'studio-card-ink',
+      buttonClass: 'bg-white/15 text-white',
+      subClass: 'text-white/70',
       prompt: 'I spent $14.50 on campus lunch and $9 on Uber today.',
     },
     {
-      title: 'Audit my financial health',
-      subtitle: 'Evaluate Safe-to-Spend daily budget & savings goals',
+      title: 'Audit Health Score',
+      subtitle: 'Compute Safe-to-Spend daily budget & savings strategy',
       finance: true,
+      cardClass: 'studio-card-coral',
+      buttonClass: 'bg-[#161514] text-[#FAF7F2]',
+      subClass: 'text-[#161514]/80',
       prompt:
         'Audit my current financial ledger, budgets, and goals, and give me a 3-step plan to improve my Financial Health Score.',
     },
     {
-      title: 'Quiz me from my notes',
-      subtitle: 'On-device BM25 RAG + Socratic Study Tutor mode',
+      title: 'Quiz From Notes',
+      subtitle: 'Grounded BM25 study session from your uploaded PDFs',
       finance: false,
+      cardClass: 'studio-card-citron',
+      buttonClass: 'bg-[#161514] text-[#FAF7F2]',
+      subClass: 'text-[#161514]/80',
       prompt:
         'Quiz me on key concepts from my indexed Knowledge Base documents and cite the sources.',
-    },
-    {
-      title: 'Architect a clean module',
-      subtitle: 'Design API boundaries, types & edge cases in TypeScript',
-      finance: false,
-      prompt:
-        'Help me design a resilient TypeScript module architecture with clean error boundaries and testable pure functions.',
     },
   ];
 
   return (
     <div className="relative flex-1 flex flex-col h-full overflow-hidden">
-      {/* Floating Liquid Glass Top Header */}
-      <header className={`z-20 px-4 pt-3 pb-1 ${!showChatbar ? 'sm:pl-16' : ''}`}>
-        <div className="liquid-glass mx-auto flex max-w-3xl items-center justify-between gap-2 rounded-full px-3 py-1.5">
-          {/* Model Switcher Popover Trigger */}
-          <div className="relative" ref={modelPopoverRef}>
+      {/* Compact Contextual Strip (Parameters + Transcript Export) */}
+      <div className="z-20 flex items-center justify-end gap-2 px-5 pt-1">
+        <div className="studio-pill flex items-center gap-1 rounded-full px-2.5 py-1">
+          <div className="relative" ref={paramsPopoverRef}>
             <button
               type="button"
-              onClick={() => setShowModelPopover((v) => !v)}
-              className="flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium text-slate-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              onClick={() => setShowParamsPopover((v) => !v)}
+              title="Parameters & Persona"
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold transition-colors ${
+                showParamsPopover
+                  ? 'studio-pill-active'
+                  : 'text-[#5F5A54] dark:text-[#A69E94] hover:text-[#161514] dark:hover:text-[#FAF7F2]'
+              }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  activeModel?.isRunning
-                    ? 'bg-emerald-500 animate-pulse'
-                    : ollamaHealth?.ok
-                    ? 'bg-sky-500'
-                    : 'bg-amber-400'
-                }`}
-              />
-              <span className="max-w-[130px] sm:max-w-[190px] truncate font-semibold">
-                {activeModel?.name || 'Select Model'}
+              <IconAdjustmentsHorizontal size={15} />
+              <span className="tabular-nums">
+                {(selectedConversation?.temperature ?? 0.7).toFixed(1)}
               </span>
-              {activeModel?.details?.parameter_size && (
-                <span className="hidden sm:inline rounded-full bg-black/5 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono text-slate-600 dark:text-zinc-300">
-                  {activeModel.details.parameter_size}
-                </span>
-              )}
-              {activeModel?.supportsVision && (
-                <span title="Vision capable" className="text-sky-500">
-                  <IconEye size={13} />
-                </span>
-              )}
-              <IconChevronDown size={14} className="opacity-60" />
             </button>
 
-            {showModelPopover && (
-              <div className="liquid-glass-elevated absolute left-0 top-11 z-40 w-72 rounded-3xl p-2.5 animate-scale-in">
-                <input
-                  type="text"
-                  value={modelSearch}
-                  onChange={(e) => setModelSearch(e.target.value)}
-                  placeholder="Filter installed models..."
-                  className="mb-2 w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.05] px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400"
+            {showParamsPopover && selectedConversation && (
+              <div className="absolute right-0 top-11 z-40">
+                <ChatParametersPopover
+                  conversation={selectedConversation}
+                  onUpdateField={(key, value) =>
+                    handleUpdateConversation(selectedConversation, { key, value })
+                  }
+                  onClose={() => setShowParamsPopover(false)}
                 />
-
-                <div className="max-h-60 overflow-y-auto space-y-1">
-                  {filteredModels.length === 0 ? (
-                    <div className="py-5 text-center text-xs text-slate-500 dark:text-zinc-400">
-                      {models.length === 0
-                        ? 'No local Ollama models detected.'
-                        : 'No matching models'}
-                    </div>
-                  ) : (
-                    filteredModels.map((m) => {
-                      const selected = m.name === activeModel?.name;
-                      return (
-                        <button
-                          key={m.name}
-                          type="button"
-                          onClick={() => {
-                            if (selectedConversation) {
-                              handleUpdateConversation(selectedConversation, {
-                                key: 'model',
-                                value: m,
-                              });
-                            }
-                            setShowModelPopover(false);
-                          }}
-                          className={`flex w-full items-center justify-between rounded-2xl px-3 py-2 text-left text-xs transition-colors ${
-                            selected
-                              ? 'bg-apple-blue text-white'
-                              : 'text-slate-800 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/10'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1 pr-2">
-                            <div className="truncate font-medium">{m.name}</div>
-                            <div
-                              className={`text-[10px] ${
-                                selected
-                                  ? 'text-white/80'
-                                  : 'text-slate-500 dark:text-zinc-400'
-                              }`}
-                            >
-                              {m.details?.parameter_size || 'Local'}{' '}
-                              {m.isRunning ? '• In VRAM' : ''}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {m.supportsVision && <IconEye size={13} />}
-                            {m.supportsReasoning && <IconBrain size={13} />}
-                            {selected && <IconCheck size={14} />}
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-
-                <div className="mt-2 border-t border-black/5 dark:border-white/10 pt-2 flex items-center justify-between px-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowModelPopover(false);
-                      setActiveView('models');
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-apple-blue hover:underline"
-                  >
-                    <IconCpu size={14} />
-                    Manage Models Hub
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      refetchModels();
-                      refetchHealth();
-                    }}
-                    title="Refresh models"
-                    className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
-                  >
-                    <IconRefresh size={13} />
-                  </button>
-                </div>
               </div>
             )}
           </div>
 
-          {/* Right Header Controls */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() =>
-                homeDispatch({ field: 'isTelemetryOpen', value: !isTelemetryOpen })
-              }
-              title="Neural Telemetry & Privacy Inspector"
-              className={`rounded-full p-1.5 transition-colors ${
-                isTelemetryOpen
-                  ? 'bg-apple-blue/15 text-apple-blue'
-                  : 'text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
-              }`}
-            >
-              <IconActivityHeartbeat size={15} />
-            </button>
-
-            <div className="relative" ref={paramsPopoverRef}>
+          {selectedConversation && selectedConversation.messages.length > 0 && (
+            <>
               <button
                 type="button"
-                onClick={() => setShowParamsPopover((v) => !v)}
-                title="Parameters & Persona"
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                  showParamsPopover
-                    ? 'liquid-segment-active'
-                    : 'text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
-                }`}
+                onClick={exportStudyReport}
+                title="Export Markdown study/chat notes"
+                className="rounded-full p-1.5 text-[#5F5A54] dark:text-[#A69E94] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
               >
-                <IconAdjustmentsHorizontal size={15} />
-                <span className="hidden sm:inline tabular-nums">
-                  {(selectedConversation?.temperature ?? 0.7).toFixed(1)}
-                </span>
+                <IconDownload size={15} />
               </button>
 
-              {showParamsPopover && selectedConversation && (
-                <div className="absolute right-0 top-11 z-40">
-                  <ChatParametersPopover
-                    conversation={selectedConversation}
-                    onUpdateField={(key, value) =>
-                      handleUpdateConversation(selectedConversation, { key, value })
-                    }
-                    onClose={() => setShowParamsPopover(false)}
-                  />
-                </div>
-              )}
-            </div>
+              <button
+                type="button"
+                onClick={copyConversation}
+                title="Copy conversation as Markdown"
+                className="rounded-full p-1.5 text-[#5F5A54] dark:text-[#A69E94] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              >
+                <IconClipboard size={15} />
+              </button>
 
-            {selectedConversation && selectedConversation.messages.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  onClick={exportStudyReport}
-                  title="Export Markdown study/chat notes"
-                  className="rounded-full p-1.5 text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                >
-                  <IconDownload size={15} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={copyConversation}
-                  title="Copy conversation as Markdown"
-                  className="rounded-full p-1.5 text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                >
-                  <IconClipboard size={15} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAutoScrollLocked((v) => !v)}
-                  title={autoScrollLocked ? 'Resume auto-scroll' : 'Pause auto-scroll'}
-                  className={`rounded-full p-1.5 transition-colors ${
-                    autoScrollLocked
-                      ? 'bg-amber-500/15 text-amber-500'
-                      : 'text-slate-600 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
-                >
-                  {autoScrollLocked ? (
-                    <IconPlayerPlay size={15} />
-                  ) : (
-                    <IconPlayerPause size={15} />
-                  )}
-                </button>
-
-                {confirmClear ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleUpdateConversation(selectedConversation, {
-                        key: 'messages',
-                        value: [],
-                      });
-                      setConfirmClear(false);
-                      toast.success('Cleared messages');
-                    }}
-                    onMouseLeave={() => setConfirmClear(false)}
-                    className="rounded-full bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-500"
-                  >
-                    Confirm Clear
-                  </button>
+              <button
+                type="button"
+                onClick={() => setAutoScrollLocked((v) => !v)}
+                title={autoScrollLocked ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+                className={`rounded-full p-1.5 transition-colors ${
+                  autoScrollLocked
+                    ? 'bg-[#F48444]/20 text-[#F48444]'
+                    : 'text-[#5F5A54] dark:text-[#A69E94] hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+              >
+                {autoScrollLocked ? (
+                  <IconPlayerPlay size={15} />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClear(true)}
-                    title="Clear messages"
-                    className="rounded-full p-1.5 text-slate-600 dark:text-zinc-300 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                  >
-                    <IconClearAll size={15} />
-                  </button>
+                  <IconPlayerPause size={15} />
                 )}
-              </>
-            )}
-          </div>
+              </button>
+
+              {confirmClear ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleUpdateConversation(selectedConversation, {
+                      key: 'messages',
+                      value: [],
+                    });
+                    setConfirmClear(false);
+                    toast.success('Cleared messages');
+                  }}
+                  onMouseLeave={() => setConfirmClear(false)}
+                  className="rounded-full bg-rose-500/15 px-3 py-1 text-[12px] font-semibold text-rose-500"
+                >
+                  Confirm Clear
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  title="Clear messages"
+                  className="rounded-full p-1.5 text-[#5F5A54] dark:text-[#A69E94] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                >
+                  <IconClearAll size={15} />
+                </button>
+              )}
+            </>
+          )}
         </div>
-      </header>
+      </div>
 
       {/* Main Message Scroll Region */}
       <div
-        className="flex-1 overflow-y-auto overflow-x-hidden pt-4 pb-44 select-text"
+        className="flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-44 select-text"
         ref={chatContainerRef}
         onScroll={handleScroll}
       >
         {selectedConversation?.messages.length === 0 ? (
-          <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pt-6 sm:pt-12">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full liquid-pill px-3.5 py-1 text-xs font-medium text-slate-700 dark:text-zinc-300">
-              <IconSparkles size={14} className="text-apple-blue" />
-              <span>NOVA Local Intelligence</span>
-              <span className="opacity-40">•</span>
-              <span
-                className={
-                  ollamaHealth?.ok
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
-                }
-              >
-                {ollamaHealth?.ok
-                  ? `Ollama ${ollamaHealth.version || 'Ready'}`
-                  : 'Offline Finance Mode Ready'}
+          <div className="mx-auto flex max-w-[820px] flex-col items-center px-6 pt-5 sm:pt-10 pb-8">
+            {/* Chromatic Intelligence Orb */}
+            <div className="mb-5 flex flex-col items-center gap-3">
+              <div className="nova-orb h-14 w-14 flex items-center justify-center">
+                <div className="nova-orb-inner flex items-center justify-center">
+                  <IconSparkles size={20} className="text-[#E8F042]" />
+                </div>
+              </div>
+              <span className="studio-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12px] font-semibold">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-[#F48444]'
+                  }`}
+                />
+                <span>
+                  {ollamaHealth?.ok
+                    ? `NOVA Ready • ${ollamaHealth.version || 'Connected'}`
+                    : 'Standby • Instant Expense Parser Active'}
+                </span>
               </span>
             </div>
 
-            <h1 className="text-center text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              {getGreeting()}. What shall we build?
+            <h1 className="text-center text-4xl sm:text-[46px] font-bold tracking-[-0.03em] leading-[1.08]">
+              <span>{getGreeting()}. </span>
+              <span className="text-[#5F5A54] dark:text-[#A69E94]">
+                What shall we build?
+              </span>
             </h1>
-            <p className="mt-2 max-w-lg text-center text-sm text-slate-500 dark:text-zinc-400">
-              Chat naturally to log expenses & budgets, query your local study PDFs with BM25 RAG, and run private models on your hardware.
+
+            <p className="mt-3.5 max-w-xl text-center text-[15px] leading-relaxed text-[#5F5A54] dark:text-[#A69E94]">
+              Log expenses conversationally to update Wealth, quiz yourself from local PDFs, and run private AI workflows.
             </p>
 
             {ollamaHealth && !ollamaHealth.ok && (
-              <div className="mt-5 liquid-glass w-full max-w-xl rounded-3xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-amber-500/25">
-                <div className="text-xs text-slate-700 dark:text-zinc-300">
-                  <div className="font-semibold text-amber-600 dark:text-amber-300 mb-0.5">
-                    Ollama is offline — local expense logging still works!
+              <div className="mt-6 studio-card w-full rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[#F48444]/40">
+                <div className="text-[13.5px] leading-relaxed">
+                  <div className="font-bold text-[#F48444] mb-0.5">
+                    Ollama endpoint offline — local Wealth logging still works
                   </div>
-                  Run <code className="font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">ollama serve</code> for full LLM replies, or try &ldquo;I spent $12 on coffee&rdquo; right now.
+                  <div className="text-[#5F5A54] dark:text-[#A69E94]">
+                    Run <code className="font-mono px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/10">ollama serve</code> locally or set <code className="font-mono px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/10">OLLAMA_API_KEY</code> for Cloud.
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -1255,14 +1096,14 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
                       refetchHealth();
                       refetchModels();
                     }}
-                    className="liquid-pill rounded-full px-3 py-1.5 text-xs font-medium"
+                    className="studio-card-subtle rounded-full px-4 py-2 text-[12.5px] font-semibold"
                   >
                     Retry
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveView('finance')}
-                    className="rounded-full bg-apple-blue px-3.5 py-1.5 text-xs font-medium text-white"
+                    className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-[12.5px] font-bold"
                   >
                     Open Wealth
                   </button>
@@ -1270,7 +1111,8 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
               </div>
             )}
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
+            {/* Persona Selector Strip */}
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
               {DEFAULT_PERSONAS.map((persona) => {
                 const active = selectedConversation.prompt === persona.prompt;
                 return (
@@ -1296,10 +1138,10 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
                       }
                       toast.success(`Persona: ${persona.name}`);
                     }}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    className={`rounded-full px-4 py-2 text-[13px] font-semibold transition-all ${
                       active
-                        ? 'bg-apple-blue text-white shadow-glass-pill'
-                        : 'liquid-pill text-slate-700 dark:text-zinc-300'
+                        ? 'studio-pill-active'
+                        : 'studio-pill text-[#5F5A54] dark:text-[#A69E94] hover:text-[#161514] dark:hover:text-[#FAF7F2]'
                     }`}
                   >
                     {persona.name}
@@ -1308,7 +1150,8 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
               })}
             </div>
 
-            <div className="mt-7 grid w-full max-w-2xl grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Signature Tri-Card Studio Row */}
+            <div className="mt-8 grid w-full grid-cols-1 md:grid-cols-3 gap-4">
               {starterCards.map((card) => (
                 <button
                   key={card.title}
@@ -1328,26 +1171,27 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
                       card.finance,
                     );
                   }}
-                  className={`text-left rounded-3xl p-4 transition-all hover:-translate-y-0.5 ${
-                    card.finance
-                      ? 'glass-tile-bronze'
-                      : 'liquid-glass hover:border-black/15 dark:hover:border-white/20'
-                  }`}
+                  className={`${card.cardClass} group flex flex-col justify-between text-left rounded-[28px] p-6 min-h-[168px] transition-all duration-200 hover:-translate-y-1`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                      {card.title}
-                    </span>
-                    {card.finance && (
-                      <IconChartAreaLine
-                        size={16}
-                        className="text-amber-700 dark:text-amber-300 shrink-0"
-                      />
-                    )}
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[17px] font-bold tracking-tight leading-snug">
+                        {card.title}
+                      </span>
+                      <span
+                        className={`${card.buttonClass} flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-105`}
+                      >
+                        <IconArrowUpRight size={16} stroke={2.2} />
+                      </span>
+                    </div>
+                    <p className={`mt-2.5 text-[13.5px] leading-relaxed ${card.subClass}`}>
+                      {card.subtitle}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
-                    {card.subtitle}
-                  </p>
+                  <div className="mt-4 flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider opacity-75">
+                    {card.finance && <IconChartAreaLine size={14} />}
+                    <span>Try prompt</span>
+                  </div>
                 </button>
               ))}
             </div>

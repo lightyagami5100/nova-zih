@@ -176,31 +176,31 @@ export const KnowledgeView: FC = () => {
   }, [testQuery, knowledgeDocs]);
 
   return (
-    <div className="flex-1 h-full overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-8">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <div className="flex-1 h-full overflow-y-auto px-5 sm:px-8 py-5 sm:py-7 pb-24 sm:pb-10">
+      <div className="mx-auto max-w-[1220px] space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            <div className="text-[12px] font-bold uppercase tracking-widest text-[#F48444]">
               On-Device BM25 Document Intelligence
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Knowledge Base & Study Studio
+            <h1 className="mt-1 text-3xl sm:text-[38px] font-bold tracking-[-0.025em] leading-tight">
+              Knowledge Base &amp; Study Studio
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-300">
-              <IconShieldLock size={14} />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="studio-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <IconShieldLock size={15} />
               <span>100% Local • {activeDocs.length} Docs / {totalChunks} Chunks</span>
             </span>
 
             <button
               type="button"
               onClick={() => setShowNoteModal(true)}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+              className="studio-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
             >
-              <IconPlus size={14} />
+              <IconPlus size={15} />
               <span>Paste Study Note</span>
             </button>
 
@@ -220,16 +220,16 @@ export const KnowledgeView: FC = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-1.5 text-xs font-medium text-white shadow-glass-pill"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-[13px] font-bold transition-transform hover:scale-[1.02]"
             >
-              <IconUpload size={14} />
+              <IconUpload size={15} />
               <span>Upload PDF / Notes</span>
             </button>
           </div>
         </div>
 
         {/* Upload Dropzone + Study Mode Actions */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div
             onDrop={handleDrop}
             onDragOver={(e) => {
@@ -238,71 +238,71 @@ export const KnowledgeView: FC = () => {
             }}
             onDragLeave={() => setIsDragging(false)}
             onClick={() => fileInputRef.current?.click()}
-            className={`liquid-glass lg:col-span-5 cursor-pointer rounded-3xl border-2 border-dashed p-6 flex flex-col items-center justify-center text-center transition-all ${
+            className={`studio-card-ink lg:col-span-5 cursor-pointer rounded-[30px] border-2 border-dashed p-7 flex flex-col items-center justify-center text-center transition-all ${
               isDragging
-                ? 'border-apple-blue bg-apple-blue/10 scale-[1.01]'
-                : 'border-black/15 dark:border-white/15 hover:border-apple-blue/50'
+                ? 'border-[#E8F042] scale-[1.01]'
+                : 'border-white/20 hover:border-[#E8F042]/70'
             }`}
           >
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-apple-blue/15 text-apple-blue">
-              <IconDatabase size={24} stroke={1.6} />
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F042] text-[#161514]">
+              <IconDatabase size={26} stroke={1.8} />
             </div>
-            <div className="text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="text-lg font-bold text-[#FAF7F2]">
               {isIngesting
                 ? 'Indexing document chunks...'
                 : 'Drop lecture PDFs, syllabus, or notes'}
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 max-w-xs">
+            <p className="mt-2 text-[13.5px] text-white/70 max-w-xs leading-relaxed">
               Chunked and indexed locally in your browser using BM25 ranking — zero external vector cloud required.
             </p>
           </div>
 
           {/* Student Study Actions */}
-          <div className="liquid-glass lg:col-span-7 rounded-3xl p-5 flex flex-col justify-between">
+          <div className="studio-card lg:col-span-7 rounded-[30px] p-6 sm:p-7 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-lg font-bold tracking-tight">
                   Student Study Studio
                 </h2>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                <span className="text-[12px] font-semibold text-[#5F5A54] dark:text-[#A69E94]">
                   Auto-activates Study Tutor + Citations
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mb-3.5">
+              <p className="text-[13.5px] text-[#5F5A54] dark:text-[#A69E94] mb-4">
                 Turn indexed course material into interactive exam prep in one click.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
                     title: 'Generate 5-Question Quiz',
                     desc: 'Test active recall with answers & explanations',
-                    icon: <IconListCheck size={16} />,
-                    tile: 'glass-tile-bronze',
+                    icon: <IconListCheck size={17} />,
+                    tile: 'studio-card-coral',
                     prompt:
                       'Using my indexed knowledge base documents, generate a 5-question multiple-choice quiz with an answer key and brief explanations citing each source.',
                   },
                   {
                     title: 'Create Study Flashcards',
                     desc: 'Front/back Q&A pairs for rapid memorization',
-                    icon: <IconCards size={16} />,
-                    tile: 'glass-tile-champagne',
+                    icon: <IconCards size={17} />,
+                    tile: 'studio-card-citron',
                     prompt:
                       'Create 8 concise Q&A flashcards covering the most important concepts and definitions in my indexed knowledge base.',
                   },
                   {
-                    title: 'Extract Formulas & Key Terms',
+                    title: 'Extract Formulas & Terms',
                     desc: 'High-yield cheat sheet before exams',
-                    icon: <IconNotebook size={16} />,
-                    tile: 'glass-tile-sage',
+                    icon: <IconNotebook size={17} />,
+                    tile: 'studio-card-subtle',
                     prompt:
                       'Extract a structured cheat sheet of all key terms, definitions, and core mechanisms from my indexed study documents.',
                   },
                   {
                     title: 'Explain Like I Am New',
                     desc: 'Intuitive breakdown with everyday analogies',
-                    icon: <IconSparkles size={16} />,
-                    tile: 'glass-tile-titanium',
+                    icon: <IconSparkles size={17} />,
+                    tile: 'studio-card-subtle',
                     prompt:
                       'Summarize the core topics in my indexed study notes in plain, intuitive language with real-world analogies.',
                   },
@@ -311,13 +311,13 @@ export const KnowledgeView: FC = () => {
                     key={act.title}
                     type="button"
                     onClick={() => launchStudyAction(act.prompt)}
-                    className={`${act.tile} rounded-2xl p-3 text-left transition-all hover:-translate-y-0.5`}
+                    className={`${act.tile} rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5`}
                   >
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                    <div className="flex items-center gap-2 text-[14px] font-bold">
                       {act.icon}
                       <span>{act.title}</span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-700/80 dark:text-zinc-300/85">
+                    <div className="mt-1.5 text-[12.5px] opacity-80 leading-snug">
                       {act.desc}
                     </div>
                   </button>
@@ -369,7 +369,7 @@ export const KnowledgeView: FC = () => {
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {m.docName} • Chunk #{m.chunkIndex}
                       </span>
-                      <span className="rounded-full bg-apple-blue/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-apple-blue">
+                      <span className="rounded-full bg-[#F48444]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#F48444]">
                         {m.matchPercent}% match
                       </span>
                     </div>
@@ -418,7 +418,7 @@ export const KnowledgeView: FC = () => {
                         {doc.kind === 'pdf' ? (
                           <IconFileTypePdf size={18} className="text-rose-500" />
                         ) : (
-                          <IconFileText size={18} className="text-apple-blue" />
+                          <IconFileText size={18} className="text-[#F48444]" />
                         )}
                       </span>
                       <div className="min-w-0">
@@ -520,7 +520,7 @@ export const KnowledgeView: FC = () => {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-medium text-white shadow-glass-pill"
+                className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-5 py-2 text-xs font-bold"
               >
                 Index Note Locally
               </button>

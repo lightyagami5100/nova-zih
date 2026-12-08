@@ -77,3 +77,19 @@ export function resolveOllamaHost(req: Request, bodyHost?: string): string {
     return fallback;
   }
 }
+
+/**
+ * Builds outbound request headers for Ollama calls, attaching Bearer auth
+ * automatically when `OLLAMA_API_KEY` is configured on the server (e.g. Ollama Cloud).
+ */
+export function buildOllamaHeaders(
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  const apiKey =
+    typeof process !== 'undefined' ? process.env.OLLAMA_API_KEY?.trim() : '';
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+  return headers;
+}

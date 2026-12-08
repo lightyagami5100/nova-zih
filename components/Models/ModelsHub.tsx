@@ -157,35 +157,35 @@ export const ModelsHub: FC = () => {
       : null;
 
   return (
-    <div className="flex-1 h-full overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-8">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <div className="flex-1 h-full overflow-y-auto px-5 sm:px-8 py-5 sm:py-7 pb-24 sm:pb-10">
+      <div className="mx-auto max-w-[1220px] space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              Local Inference Engine
+            <div className="text-[12px] font-bold uppercase tracking-widest text-[#F48444]">
+              Local &amp; Cloud Inference Engine
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="mt-1 text-3xl sm:text-[38px] font-bold tracking-[-0.025em] leading-tight">
               Models Hub
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span
-              className={`liquid-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium ${
+              className={`studio-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold ${
                 ollamaHealth?.ok
-                  ? 'text-emerald-600 dark:text-emerald-300'
-                  : 'text-amber-600 dark:text-amber-300'
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : 'text-[#F48444]'
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-amber-400'
+                  ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-[#F48444]'
                 }`}
               />
               {ollamaHealth?.ok
                 ? `Ollama ${ollamaHealth.version || ''} • ${ollamaHealth.host}`
-                : `Offline (${ollamaHealth?.host || 'http://127.0.0.1:11434'})`}
+                : `Standby (${ollamaHealth?.host || 'http://127.0.0.1:11434'})`}
             </span>
 
             <button
@@ -194,23 +194,35 @@ export const ModelsHub: FC = () => {
                 refetchHealth();
                 refetchModels();
               }}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+              className="studio-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold"
             >
-              <IconRefresh size={14} />
+              <IconRefresh size={15} />
               <span>Refresh</span>
             </button>
           </div>
         </div>
 
+        {/* Cloud Deployment Notice Banner */}
+        <div className="studio-card-ink rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-[13.5px] leading-relaxed">
+            <div className="font-bold text-[#E8F042] mb-1">
+              Running on Cloud Ollama? Zero Laptop Tunnel Required
+            </div>
+            <p className="text-white/75">
+              Set <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_HOST=https://ollama.com</code> and <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_API_KEY</code> in your hosting environment (e.g. Vercel), and NOVA authenticates server-side automatically.
+            </p>
+          </div>
+        </div>
+
         {/* Pull / Install Model Card */}
-        <div className="liquid-glass rounded-3xl p-5">
+        <div className="studio-card rounded-[30px] p-6 sm:p-7">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold tracking-tight">
                 Install Local Model
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                Pull any GGUF model from the Ollama library directly onto this machine.
+              <p className="mt-0.5 text-[13.5px] text-[#5F5A54] dark:text-[#A69E94]">
+                Pull any GGUF model from the Ollama library onto your local runtime.
               </p>
             </div>
 
@@ -227,22 +239,22 @@ export const ModelsHub: FC = () => {
                 onChange={(e) => setPullName(e.target.value)}
                 placeholder="e.g. gemma3:4b or qwen3:8b"
                 disabled={Boolean(pullingModel)}
-                className="flex-1 md:w-64 rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400"
+                className="studio-card-subtle flex-1 md:w-64 rounded-full px-4 py-2.5 text-[13.5px] font-medium"
               />
               {pullingModel ? (
                 <button
                   type="button"
                   onClick={() => abortRef.current?.abort()}
-                  className="rounded-full bg-rose-500 px-4 py-2 text-xs font-medium text-white"
+                  className="rounded-full bg-rose-500 px-5 py-2.5 text-[13px] font-bold text-white"
                 >
                   Cancel
                 </button>
               ) : (
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-2 text-xs font-medium text-white shadow-glass-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-5 py-2.5 text-[13px] font-bold"
                 >
-                  <IconDownload size={14} />
+                  <IconDownload size={15} />
                   <span>Pull Model</span>
                 </button>
               )}
@@ -256,14 +268,14 @@ export const ModelsHub: FC = () => {
                   Pulling {pullingModel}: {pullProgress?.status || 'Starting...'}
                 </span>
                 {pct !== null && (
-                  <span className="font-mono tabular-nums text-apple-blue font-semibold">
+                  <span className="font-mono tabular-nums text-[#F48444] font-semibold">
                     {pct}%
                   </span>
                 )}
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-apple-blue transition-all duration-200"
+                  className="h-full rounded-full bg-[#F48444] transition-all duration-200"
                   style={{ width: `${pct ?? 18}%` }}
                 />
               </div>
@@ -307,7 +319,7 @@ export const ModelsHub: FC = () => {
                         type="button"
                         disabled={Boolean(pullingModel)}
                         onClick={() => handlePull(rec.name)}
-                        className="inline-flex items-center gap-1 rounded-full bg-black/5 dark:bg-white/10 hover:bg-apple-blue hover:text-white px-2.5 py-1 text-[11px] font-medium transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-3 py-1 text-[11px] font-bold transition-transform hover:scale-105"
                       >
                         <IconDownload size={12} />
                         Install
@@ -412,9 +424,9 @@ export const ModelsHub: FC = () => {
                     <button
                       type="button"
                       onClick={() => handleChatWithModel(model)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-3.5 py-1.5 text-xs font-medium text-white transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-[12.5px] font-bold transition-transform hover:scale-[1.02]"
                     >
-                      <IconMessageCircle size={13} />
+                      <IconMessageCircle size={14} />
                       <span>Use in Chat</span>
                     </button>
 

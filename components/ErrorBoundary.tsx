@@ -48,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
 
             <button
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-apple-blue hover:bg-apple-blueHover px-6 py-2.5 text-sm font-medium text-white shadow-glass-pill transition-all"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-6 py-2.5 text-sm font-bold transition-all"
               onClick={() => window.location.reload()}
             >
               <IconRefresh size={16} />

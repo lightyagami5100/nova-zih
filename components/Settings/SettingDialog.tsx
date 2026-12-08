@@ -135,10 +135,10 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                 className={`rounded-full py-2 transition-all ${
                   state.theme === 'dark'
                     ? 'liquid-segment-active'
-                    : 'text-slate-600 dark:text-zinc-400'
+                    : 'text-[#5F5A54] dark:text-[#A69E94]'
                 }`}
               >
-                Obsidian Liquid Glass (Dark)
+                Obsidian &amp; Citron (Dark)
               </button>
               <button
                 type="button"
@@ -146,10 +146,10 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                 className={`rounded-full py-2 transition-all ${
                   state.theme === 'light'
                     ? 'liquid-segment-active'
-                    : 'text-slate-600 dark:text-zinc-400'
+                    : 'text-[#5F5A54] dark:text-[#A69E94]'
                 }`}
               >
-                Daylight Frosted (Light)
+                Warm Sand &amp; Ink (Light)
               </button>
             </div>
           </div>
@@ -162,8 +162,8 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
             </div>
 
             <div>
-              <label className="block text-xs text-slate-600 dark:text-zinc-300 mb-1">
-                Ollama Host URL (leave blank for default http://127.0.0.1:11434)
+              <label className="block text-xs text-[#5F5A54] dark:text-[#A69E94] mb-1">
+                Ollama Host URL (leave blank for default http://127.0.0.1:11434 or https://ollama.com for Cloud)
               </label>
               <div className="flex gap-2">
                 <input
@@ -173,19 +173,22 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                     dispatch({ field: 'ollamaHost', value: e.target.value })
                   }
                   placeholder="http://127.0.0.1:11434"
-                  className="flex-1 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-black/30 px-3.5 py-2 text-xs font-mono"
+                  className="studio-card-subtle flex-1 rounded-2xl px-3.5 py-2 text-xs font-mono"
                 />
                 <button
                   type="button"
                   onClick={handleTestConnection}
                   disabled={testingConn}
-                  className="liquid-pill rounded-full px-3.5 py-2 text-xs font-medium shrink-0"
+                  className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-xs font-bold shrink-0"
                 >
                   {testingConn ? 'Testing...' : 'Test'}
                 </button>
               </div>
+              <p className="mt-1.5 text-[11px] text-[#5F5A54] dark:text-[#A69E94]">
+                For cloud deployments, configure <code className="font-mono">OLLAMA_HOST=https://ollama.com</code> and <code className="font-mono">OLLAMA_API_KEY</code> on the server.
+              </p>
               {testResult && (
-                <div className="mt-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                <div className="mt-1.5 text-xs font-semibold text-[#F48444]">
                   {testResult}
                 </div>
               )}
@@ -268,13 +271,13 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
           </div>
 
           {/* Presentation & Demo Mode */}
-          <div className="glass-tile-bronze rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="studio-card-coral rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <div className="text-xs font-bold flex items-center gap-1.5">
                 <IconSparkles size={14} />
                 <span>College Presentation & Demo Mode</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-700/80 dark:text-zinc-300/85">
+              <p className="mt-0.5 text-[11.5px] opacity-85">
                 Load sample student finances, budgets, savings goals, and an indexed Operating Systems study note for live judging.
               </p>
             </div>
@@ -285,7 +288,7 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                 toast.success('Loaded College Demo Workspace');
                 onClose();
               }}
-              className="shrink-0 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-2 text-xs font-semibold text-white shadow-glass-sm"
+              className="shrink-0 rounded-full bg-[#161514] text-[#FAF7F2] px-4 py-2 text-xs font-bold"
             >
               Load Demo Data
             </button>
@@ -296,7 +299,7 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
           <button
             type="button"
             onClick={exportData}
-            className="liquid-pill rounded-full px-4 py-2 text-xs font-medium"
+            className="studio-card-subtle rounded-full px-4 py-2 text-xs font-semibold"
           >
             Export JSON Backup
           </button>
@@ -305,14 +308,14 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
             <button
               type="button"
               onClick={onClose}
-              className="liquid-pill rounded-full px-4 py-2 text-xs font-medium"
+              className="studio-card-subtle rounded-full px-4 py-2 text-xs font-semibold"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-semibold text-white shadow-glass-pill"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-5 py-2 text-xs font-bold"
             >
               <IconCheck size={15} />
               Save Changes

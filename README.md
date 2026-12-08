@@ -90,11 +90,23 @@ docker run -p 3000:3000 -e OLLAMA_HOST=http://host.docker.internal:11434 nova-st
 | Environment Variable | Default | Description |
 | --- | --- | --- |
 | `DEFAULT_MODEL` | `mistral:latest` | Default model assigned to new conversations |
-| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Local Ollama server origin |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Local or Cloud Ollama origin (e.g. `https://ollama.com`) |
+| `OLLAMA_API_KEY` | _(unset)_ | Optional Bearer token for authenticated Cloud Ollama endpoints |
 | `ALLOW_LAN_OLLAMA` | `false` | Set `true` to allow RFC1918 LAN Ollama hosts |
 | `NEXT_PUBLIC_DEFAULT_SYSTEM_PROMPT` | Built-in NOVA prompt | Default system prompt for new chats |
 | `NEXT_PUBLIC_DEFAULT_TEMPERATURE` | `0.7` | Default sampling temperature |
 | `NEXT_PUBLIC_API_TIMEOUT` | `600000` | Upstream Ollama request timeout (`ms`) |
+
+---
+
+## Cloud Deployment (Vercel + Ollama Cloud)
+
+When deploying NOVA publicly (e.g. on Vercel), your browser connects to NOVA's Next.js API routes, and NOVA proxies inference server-side to Ollama Cloud — **no local laptop or tunnel is needed during your live demo**:
+
+1. Set `OLLAMA_HOST=https://ollama.com` in your deployment environment variables.
+2. Set `OLLAMA_API_KEY=<your-ollama-cloud-api-key>` as a server secret.
+3. Optionally set `DEFAULT_MODEL` to your preferred Cloud model tag.
+4. Notes, PDFs (BM25 RAG), conversations, and Wealth ledger entries remain stored locally in each visitor's browser.
 
 ---
 

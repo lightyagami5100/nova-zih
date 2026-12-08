@@ -119,39 +119,39 @@ export const PromptsView: FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="flex-1 h-full overflow-y-auto px-5 sm:px-8 py-5 sm:py-7 pb-24 sm:pb-10">
+      <div className="mx-auto max-w-[1220px] space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              System Personas & Templates
+            <div className="text-[12px] font-bold uppercase tracking-widest text-[#F48444]">
+              System Personas &amp; Templates
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Personas & Prompts
+            <h1 className="mt-1 text-3xl sm:text-[38px] font-bold tracking-[-0.025em] leading-tight">
+              Personas &amp; Prompts
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div className="relative flex items-center">
               <IconSearch
-                size={14}
-                className="pointer-events-none absolute left-3 text-slate-400"
+                size={15}
+                className="pointer-events-none absolute left-3.5 text-[#5F5A54] dark:text-[#A69E94]"
               />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search library..."
-                className="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] py-1.5 pl-8 pr-3 text-xs text-slate-900 dark:text-white placeholder-slate-400"
+                className="studio-card-subtle rounded-full py-2 pl-9 pr-4 text-[13px] font-medium"
               />
             </div>
 
             <button
               type="button"
               onClick={startNew}
-              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-1.5 text-xs font-medium text-white shadow-glass-pill"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-[13px] font-bold"
             >
-              <IconPlus size={14} />
+              <IconPlus size={15} />
               <span>New Prompt</span>
             </button>
           </div>
@@ -196,7 +196,7 @@ export const PromptsView: FC = () => {
                       onClick={() =>
                         applyPersona(persona.prompt, persona.temperature, persona.name)
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-apple-blue hover:text-white px-3 py-1 text-xs font-medium transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-3.5 py-1.5 text-[12px] font-bold transition-transform hover:scale-[1.02]"
                     >
                       <IconSparkles size={13} />
                       Use Persona
@@ -263,7 +263,7 @@ export const PromptsView: FC = () => {
                     <button
                       type="button"
                       onClick={() => applyPersona(p.content, undefined, p.name)}
-                      className="rounded-full bg-apple-blue px-3 py-1 text-xs font-medium text-white"
+                      className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-3.5 py-1 text-xs font-bold"
                     >
                       Set System
                     </button>
@@ -336,7 +336,7 @@ export const PromptsView: FC = () => {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-medium text-white shadow-glass-pill"
+                className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-5 py-2 text-xs font-bold"
               >
                 Save Prompt
               </button>
