@@ -2,6 +2,8 @@ import {
   IconCheck,
   IconMessage,
   IconPencil,
+  IconPin,
+  IconPinFilled,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
@@ -17,7 +19,6 @@ import {
 import { Conversation } from '@/types/chat';
 
 import HomeContext from '@/pages/api/home/home.context';
-
 import SidebarActionButton from '@/components/Buttons/SidebarActionButton';
 import ChatbarContext from '@/components/Chatbar/Chatbar.context';
 
@@ -30,6 +31,7 @@ export const ConversationComponent = ({ conversation }: Props) => {
     state: { selectedConversation, messageIsStreaming },
     handleSelectConversation,
     handleUpdateConversation,
+    setActiveView,
   } = useContext(HomeContext);
 
   const { handleDeleteConversation } = useContext(ChatbarContext);
@@ -38,25 +40,29 @@ export const ConversationComponent = ({ conversation }: Props) => {
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState('');
 
-  const handleEnterDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const isSelected = selectedConversation?.id === conversation.id;
+
+  const handleEnterDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      selectedConversation && handleRename(selectedConversation);
+      handleRename(conversation);
+    } else if (e.key === 'Escape') {
+      setIsRenaming(false);
     }
   };
 
   const handleDragStart = (
     e: DragEvent<HTMLButtonElement>,
-    conversation: Conversation,
+    conv: Conversation,
   ) => {
     if (e.dataTransfer) {
-      e.dataTransfer.setData('conversation', JSON.stringify(conversation));
+      e.dataTransfer.setData('conversation', JSON.stringify(conv));
     }
   };
 
-  const handleRename = (conversation: Conversation) => {
+  const handleRename = (conv: Conversation) => {
     if (renameValue.trim().length > 0) {
-      handleUpdateConversation(conversation, {
+      handleUpdateConversation(conv, {
         key: 'name',
         value: renameValue.trim(),
       });
@@ -70,7 +76,7 @@ export const ConversationComponent = ({ conversation }: Props) => {
     if (isDeleting) {
       handleDeleteConversation(conversation);
     } else if (isRenaming) {
-      selectedConversation && handleRename(selectedConversation);
+      handleRename(conversation);
     }
   };
 
@@ -80,34 +86,26 @@ export const ConversationComponent = ({ conversation }: Props) => {
     setIsRenaming(false);
   };
 
-  const handleOpenRenameModal: MouseEventHandler<HTMLButtonElement> = (e) => {
+  const togglePin: MouseEventHandler<HTMLButtonElement> = (e) => {
     e.stopPropagation();
-    setIsRenaming(true);
-    setRenameValue(conversation.name);
-  };
-
-  const handleOpenDeleteModal: MouseEventHandler<HTMLButtonElement> = (e) => {
-    e.stopPropagation();
-    setIsDeleting(true);
+    handleUpdateConversation(conversation, {
+      key: 'pinned',
+      value: !conversation.pinned,
+    });
   };
 
   useEffect(() => {
-    if (isRenaming) {
-      setIsDeleting(false);
-    } else if (isDeleting) {
-      setIsRenaming(false);
-    }
+    if (isRenaming) setIsDeleting(false);
+    else if (isDeleting) setIsRenaming(false);
   }, [isRenaming, isDeleting]);
 
   return (
-    <div className="relative flex items-center">
-      {isRenaming && selectedConversation?.id === conversation.id ? (
-        <div className="flex w-full items-center gap-3 rounded-lg bg-blue-100 dark:bg-gray-800/90 p-3">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-teal-500/80 text-white">
-            <IconMessage size={16} stroke={2} />
-          </div>
+    <div className="group relative flex items-center">
+      {isRenaming ? (
+        <div className="flex w-full items-center gap-2.5 rounded-2xl bg-black/5 dark:bg-white/10 border border-apple-blue/40 p-2.5 pr-14">
+          <IconMessage size={16} className="shrink-0 text-apple-blue" />
           <input
-            className="mr-12 flex-1 overflow-hidden overflow-ellipsis border-neutral-300 bg-transparent text-left text-[12.5px] leading-3 text-gray-800 dark:text-white outline-none focus:border-blue-300"
+            className="flex-1 min-w-0 bg-transparent text-left text-[13px] text-slate-900 dark:text-white outline-none"
             type="text"
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
@@ -117,55 +115,93 @@ export const ConversationComponent = ({ conversation }: Props) => {
         </div>
       ) : (
         <button
-          className={`flex w-full cursor-pointer items-center gap-3 rounded-lg p-3 text-sm transition-colors duration-200 hover:bg-blue-100 dark:hover:bg-gray-800/90 ${
-            messageIsStreaming ? 'disabled:cursor-not-allowed' : ''
-          } ${
-            selectedConversation?.id === conversation.id
-              ? 'bg-blue-100 dark:bg-gray-800/90'
-              : ''
+          type="button"
+          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-all duration-150 ${
+            isSelected
+              ? 'liquid-segment-active'
+              : 'text-slate-700 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/[0.06]'
           }`}
-          onClick={() => handleSelectConversation(conversation)}
+          onClick={() => {
+            handleSelectConversation(conversation);
+            setActiveView('chat');
+          }}
           disabled={messageIsStreaming}
           draggable="true"
           onDragStart={(e) => handleDragStart(e, conversation)}
         >
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-teal-500/80 text-white">
-            <IconMessage size={16} stroke={2} />
-          </div>
-          <div
-            className={`relative max-h-5 flex-1 overflow-hidden text-ellipsis whitespace-nowrap break-all text-left text-[12.5px] leading-3 text-gray-800 dark:text-white ${
-              selectedConversation?.id === conversation.id ? 'pr-12' : 'pr-1'
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              isSelected
+                ? 'bg-apple-blue text-white'
+                : 'bg-black/5 dark:bg-white/10 text-slate-500 dark:text-zinc-400'
             }`}
           >
-            {conversation.name}
+            {conversation.pinned ? (
+              <IconPinFilled size={14} />
+            ) : (
+              <IconMessage size={14} stroke={1.8} />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1 pr-14">
+            <div className="truncate text-[13px] font-medium leading-tight">
+              {conversation.name}
+            </div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+              <span className="truncate">{conversation.model?.name || 'Local'}</span>
+              {conversation.messages?.length > 0 && (
+                <>
+                  <span>•</span>
+                  <span className="tabular-nums">{conversation.messages.length}</span>
+                </>
+              )}
+            </div>
           </div>
         </button>
       )}
 
-      {(isDeleting || isRenaming) &&
-        selectedConversation?.id === conversation.id && (
-          <div className="absolute right-1 z-10 flex text-gray-300">
-            <SidebarActionButton handleClick={handleConfirm}>
-              <IconCheck size={18} stroke={1.5} />
-            </SidebarActionButton>
-            <SidebarActionButton handleClick={handleCancel}>
-              <IconX size={18} stroke={1.5} />
-            </SidebarActionButton>
-          </div>
-        )}
-
-      {selectedConversation?.id === conversation.id &&
-        !isDeleting &&
-        !isRenaming && (
-          <div className="absolute right-1 z-10 flex text-gray-300">
-            <SidebarActionButton handleClick={handleOpenRenameModal}>
-              <IconPencil size={18} stroke={1.5} />
-            </SidebarActionButton>
-            <SidebarActionButton handleClick={handleOpenDeleteModal}>
-              <IconTrash size={18} stroke={1.5} />
-            </SidebarActionButton>
-          </div>
-        )}
+      {(isDeleting || isRenaming) ? (
+        <div className="absolute right-1.5 z-10 flex items-center gap-0.5">
+          <SidebarActionButton handleClick={handleConfirm}>
+            <IconCheck size={15} stroke={2} />
+          </SidebarActionButton>
+          <SidebarActionButton handleClick={handleCancel}>
+            <IconX size={15} stroke={2} />
+          </SidebarActionButton>
+        </div>
+      ) : (
+        <div
+          className={`absolute right-1.5 z-10 flex items-center gap-0.5 transition-opacity ${
+            isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={togglePin}
+            title={conversation.pinned ? 'Unpin' : 'Pin conversation'}
+            className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            {conversation.pinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}
+          </button>
+          <SidebarActionButton
+            handleClick={(e) => {
+              e.stopPropagation();
+              setIsRenaming(true);
+              setRenameValue(conversation.name);
+            }}
+          >
+            <IconPencil size={14} stroke={1.7} />
+          </SidebarActionButton>
+          <SidebarActionButton
+            handleClick={(e) => {
+              e.stopPropagation();
+              setIsDeleting(true);
+            }}
+          >
+            <IconTrash size={14} stroke={1.7} />
+          </SidebarActionButton>
+        </div>
+      )}
     </div>
   );
 };

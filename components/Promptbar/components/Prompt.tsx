@@ -78,7 +78,7 @@ export const PromptComponent = ({ prompt }: Props) => {
   return (
     <div className="relative flex items-center">
       <button
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-3 text-sm transition-colors duration-200 hover:bg-blue-100 dark:hover:bg-gray-800/90"
+        className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-3 text-sm transition-all duration-200 text-gray-400 hover:bg-primary-500/10 hover:text-white border border-transparent hover:border-primary-500/20 group"
         draggable="true"
         onClick={(e) => {
           e.stopPropagation();
@@ -91,8 +91,8 @@ export const PromptComponent = ({ prompt }: Props) => {
           setRenameValue('');
         }}
       >
-        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/80 text-white">
-          <IconBulbFilled size={16} stroke={1.5} />
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500/10 text-primary-400 group-hover:bg-primary-500/20 group-hover:text-primary-300 transition-colors shadow-[0_0_10px_rgba(168,85,247,0.1)]">
+          <IconBulbFilled size={18} stroke={1.5} />
         </div>
 
         <div className="relative max-h-5 flex-1 overflow-hidden text-ellipsis whitespace-nowrap break-all pr-4 text-left text-[12.5px] leading-3 text-gray-800 dark:text-white">

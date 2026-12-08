@@ -47,12 +47,12 @@ export const FileUpload: FC<Props> = ({
   const handleFile = (file: File) => {
     setError('');
     const validationError = doValidateFile(file);
-    
+
     if (validationError) {
       setError(validationError);
       return;
     }
-    
+
     onFileSelect(file);
   };
 
@@ -60,7 +60,7 @@ export const FileUpload: FC<Props> = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    
+
     const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
       handleFile(files[0]);
@@ -98,11 +98,10 @@ export const FileUpload: FC<Props> = ({
     <div className="relative">
       {!selectedFile ? (
         <div
-          className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors shadow-card ${
-            isDragging
-              ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-              : 'border-blue-200 bg-white dark:border-[#1b2a4a] dark:bg-[#0f1d35]'
-          }`}
+          className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors shadow-card ${isDragging
+              ? 'border-acid bg-void'
+              : 'border-white/20 bg-panel'
+            }`}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -110,13 +109,12 @@ export const FileUpload: FC<Props> = ({
           <div className="flex flex-col items-center space-y-2">
             <IconUpload
               size={32}
-              className={`${
-                isDragging ? 'text-blue-500' : 'text-neutral-400'
-              }`}
+              className={`${isDragging ? 'text-acid' : 'text-neutral-400'
+                }`}
             />
             <div className="text-sm text-neutral-600 dark:text-neutral-400">
               <span className="font-medium">Drag and drop</span> your file here, or{' '}
-              <label className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+              <label className="font-medium text-acid hover:underline cursor-pointer">
                 browse
                 <input
                   type="file"
@@ -140,7 +138,7 @@ export const FileUpload: FC<Props> = ({
                 return <IconFileTypePdf size={20} className="text-red-600" />;
               }
               if (selectedFile.type.startsWith('image/')) {
-                return <IconPhoto size={20} className="text-blue-600" />;
+                return <IconPhoto size={20} className="text-acid" />;
               }
               if (selectedFile.type.startsWith('text/') || n.endsWith('.txt') || n.endsWith('.md') || n.endsWith('.markdown')) {
                 return <IconFileText size={20} className="text-green-600" />;
@@ -164,7 +162,7 @@ export const FileUpload: FC<Props> = ({
           </button>
         </div>
       )}
-      
+
       {error && (
         <div className="mt-2 text-sm text-red-600 dark:text-red-400">
           {error}

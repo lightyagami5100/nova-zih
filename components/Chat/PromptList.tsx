@@ -1,5 +1,4 @@
 import { FC, MutableRefObject } from 'react';
-
 import { Prompt } from '@/types/prompt';
 
 interface Props {
@@ -20,16 +19,16 @@ export const PromptList: FC<Props> = ({
   return (
     <ul
       ref={promptListRef}
-      className="z-10 max-h-52 w-full overflow-scroll rounded border border-gray-200 bg-white shadow-[0_0_10px_rgba(0,0,0,0.10)] dark:border-[#1b2a4a] dark:bg-[#0f1d35] dark:text-white dark:shadow-[0_0_15px_rgba(0,0,0,0.10)]"
+      className="liquid-glass-elevated z-20 max-h-56 w-full overflow-y-auto rounded-2xl p-1.5 animate-slide-up"
     >
       {prompts.map((prompt, index) => (
         <li
           key={prompt.id}
-          className={`${
+          className={`cursor-pointer rounded-xl px-3 py-2 text-sm transition-colors ${
             index === activePromptIndex
-              ? 'bg-gray-200 dark:bg-[#202123] dark:text-black'
-              : ''
-          } cursor-pointer px-3 py-2 text-sm text-black dark:text-white`}
+              ? 'bg-apple-blue text-white'
+              : 'text-slate-800 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/10'
+          }`}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -37,7 +36,18 @@ export const PromptList: FC<Props> = ({
           }}
           onMouseEnter={() => onMouseOver(index)}
         >
-          {prompt.name}
+          <div className="font-medium leading-tight">{prompt.name}</div>
+          {prompt.description && (
+            <div
+              className={`mt-0.5 truncate text-xs ${
+                index === activePromptIndex
+                  ? 'text-white/80'
+                  : 'text-slate-500 dark:text-zinc-400'
+              }`}
+            >
+              {prompt.description}
+            </div>
+          )}
         </li>
       ))}
     </ul>

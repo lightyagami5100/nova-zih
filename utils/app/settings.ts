@@ -2,22 +2,33 @@ import { Settings } from '@/types/settings';
 
 const STORAGE_KEY = 'settings';
 
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  currency: '$',
+  ollamaHost: '',
+  defaultPreset: 'balanced',
+  soundEnabled: true,
+  savingsGoalPercent: 20,
+};
+
 export const getSettings = (): Settings => {
-  let settings: Settings = {
-    theme: 'dark',
-  };
+  const settings: Settings = { ...DEFAULT_SETTINGS };
+  if (typeof window === 'undefined') {
+    return settings;
+  }
   const settingsJson = localStorage.getItem(STORAGE_KEY);
   if (settingsJson) {
     try {
-      let savedSettings = JSON.parse(settingsJson) as Settings;
-      settings = Object.assign(settings, savedSettings);
+      const savedSettings = JSON.parse(settingsJson) as Partial<Settings>;
+      Object.assign(settings, savedSettings);
     } catch (e) {
-      console.error(e);
+      console.error('Failed to parse settings:', e);
     }
   }
   return settings;
 };
 
 export const saveSettings = (settings: Settings) => {
+  if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 };

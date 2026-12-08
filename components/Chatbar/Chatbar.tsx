@@ -1,9 +1,8 @@
-import { useCallback, useContext, useEffect } from 'react';
-
+import { useContext, useEffect } from 'react';
 import { useTranslation } from 'next-i18next';
+import { v4 as uuidv4 } from 'uuid';
 
 import { useCreateReducer } from '@/hooks/useCreateReducer';
-
 import { DEFAULT_SYSTEM_PROMPT, DEFAULT_TEMPERATURE } from '@/utils/app/const';
 import { saveConversation, saveConversations } from '@/utils/app/conversation';
 import { saveFolders } from '@/utils/app/folders';
@@ -14,7 +13,6 @@ import { LatestExportFormat, SupportedExportFormats } from '@/types/export';
 import { OllamaModels } from '@/types/ollama';
 
 import HomeContext from '@/pages/api/home/home.context';
-
 import { ChatFolders } from './components/ChatFolders';
 import { ChatbarSettings } from './components/ChatbarSettings';
 import { Conversations } from './components/Conversations';
@@ -22,8 +20,6 @@ import { Conversations } from './components/Conversations';
 import Sidebar from '../Sidebar';
 import ChatbarContext from './Chatbar.context';
 import { ChatbarInitialState, initialState } from './Chatbar.state';
-
-import { v4 as uuidv4 } from 'uuid';
 
 export const Chatbar = () => {
   const { t } = useTranslation('sidebar');
@@ -33,7 +29,13 @@ export const Chatbar = () => {
   });
 
   const {
-    state: { conversations, showChatbar, defaultModelId, folders },
+    state: {
+      conversations,
+      showChatbar,
+      defaultModelId,
+      folders,
+      ollamaHealth,
+    },
     dispatch: homeDispatch,
     handleCreateFolder,
     handleNewConversation,
@@ -50,40 +52,51 @@ export const Chatbar = () => {
   };
 
   const handleImportConversations = (data: SupportedExportFormats) => {
-    const { history, folders, prompts }: LatestExportFormat = importData(data);
+    const { history, folders, prompts, financialData, settings }: LatestExportFormat =
+      importData(data);
     homeDispatch({ field: 'conversations', value: history });
-    homeDispatch({
-      field: 'selectedConversation',
-      value: history[history.length - 1],
-    });
+    if (history.length > 0) {
+      homeDispatch({
+        field: 'selectedConversation',
+        value: history[history.length - 1],
+      });
+    }
     homeDispatch({ field: 'folders', value: folders });
     homeDispatch({ field: 'prompts', value: prompts });
-
-    window.location.reload();
+    if (financialData) homeDispatch({ field: 'financialData', value: financialData });
+    if (settings?.theme) homeDispatch({ field: 'lightMode', value: settings.theme });
+    if (settings?.longTermMemory !== undefined) {
+      homeDispatch({ field: 'longTermMemory', value: settings.longTermMemory });
+    }
   };
 
   const handleClearConversations = () => {
-    defaultModelId &&
+    if (defaultModelId) {
       homeDispatch({
         field: 'selectedConversation',
         value: {
           id: uuidv4(),
-          name: t('New Conversation'),
+          name: t('New Conversation') || 'New Conversation',
           messages: [],
-          model: OllamaModels[defaultModelId],
+          model: OllamaModels[defaultModelId] || {
+            id: defaultModelId,
+            name: defaultModelId,
+            modified_at: new Date(0).toISOString(),
+            size: 0,
+          },
           prompt: DEFAULT_SYSTEM_PROMPT,
           temperature: DEFAULT_TEMPERATURE,
           folderId: null,
+          updatedAt: Date.now(),
         },
       });
+    }
 
     homeDispatch({ field: 'conversations', value: [] });
-
     localStorage.removeItem('conversationHistory');
     localStorage.removeItem('selectedConversation');
 
     const updatedFolders = folders.filter((f) => f.type !== 'chat');
-
     homeDispatch({ field: 'folders', value: updatedFolders });
     saveFolders(updatedFolders);
   };
@@ -98,27 +111,28 @@ export const Chatbar = () => {
     saveConversations(updatedConversations);
 
     if (updatedConversations.length > 0) {
+      const next = updatedConversations[updatedConversations.length - 1];
+      homeDispatch({ field: 'selectedConversation', value: next });
+      saveConversation(next);
+    } else if (defaultModelId) {
       homeDispatch({
         field: 'selectedConversation',
-        value: updatedConversations[updatedConversations.length - 1],
-      });
-
-      saveConversation(updatedConversations[updatedConversations.length - 1]);
-    } else {
-      defaultModelId &&
-        homeDispatch({
-          field: 'selectedConversation',
-          value: {
-            id: uuidv4(),
-            name: t('New Conversation'),
-            messages: [],
-            model: OllamaModels[defaultModelId],
-            prompt: DEFAULT_SYSTEM_PROMPT,
-            temperature: DEFAULT_TEMPERATURE,
-            folderId: null,
+        value: {
+          id: uuidv4(),
+          name: t('New Conversation') || 'New Conversation',
+          messages: [],
+          model: OllamaModels[defaultModelId] || {
+            id: defaultModelId,
+            name: defaultModelId,
+            modified_at: new Date(0).toISOString(),
+            size: 0,
           },
-        });
-
+          prompt: DEFAULT_SYSTEM_PROMPT,
+          temperature: DEFAULT_TEMPERATURE,
+          folderId: null,
+          updatedAt: Date.now(),
+        },
+      });
       localStorage.removeItem('selectedConversation');
     }
   };
@@ -130,10 +144,12 @@ export const Chatbar = () => {
 
   const handleDrop = (e: any) => {
     if (e.dataTransfer) {
-      const conversation = JSON.parse(e.dataTransfer.getData('conversation'));
-      handleUpdateConversation(conversation, { key: 'folderId', value: 0 });
+      const raw = e.dataTransfer.getData('conversation');
+      if (!raw) return;
+      const conversation = JSON.parse(raw);
+      handleUpdateConversation(conversation, { key: 'folderId', value: null });
       chatDispatch({ field: 'searchTerm', value: '' });
-      e.target.style.background = 'none';
+      e.currentTarget.style.background = 'transparent';
     }
   };
 
@@ -143,7 +159,7 @@ export const Chatbar = () => {
         field: 'filteredConversations',
         value: conversations.filter((conversation) => {
           const searchable =
-            conversation.name.toLocaleLowerCase() +
+            conversation.name.toLowerCase() +
             ' ' +
             conversation.messages.map((message) => message.content).join(' ');
           return searchable.toLowerCase().includes(searchTerm.toLowerCase());
@@ -156,6 +172,40 @@ export const Chatbar = () => {
       });
     }
   }, [searchTerm, conversations, chatDispatch]);
+
+  const headerSlot = (
+    <div className="flex items-center justify-between px-1 pt-0.5 pb-1">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-apple-blue to-sky-400 text-xs font-bold text-white shadow-glass-sm">
+          N
+        </div>
+        <div>
+          <div className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white leading-none">
+            NOVA
+          </div>
+          <div className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5">
+            Local Neural Studio
+          </div>
+        </div>
+      </div>
+
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium border ${
+          ollamaHealth?.ok
+            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+            : 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300'
+        }`}
+        title={ollamaHealth?.ok ? `Ollama ${ollamaHealth.version || ''}` : 'Ollama offline'}
+      >
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${
+            ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-amber-400'
+          }`}
+        />
+        {ollamaHealth?.ok ? 'Online' : 'Offline'}
+      </span>
+    </div>
+  );
 
   return (
     <ChatbarContext.Provider
@@ -170,17 +220,18 @@ export const Chatbar = () => {
       <Sidebar<Conversation>
         side={'left'}
         isOpen={showChatbar}
-        addItemButtonTitle={t('New chat')}
+        addItemButtonTitle={t('New chat') || 'New chat'}
+        headerSlot={headerSlot}
         itemComponent={<Conversations conversations={filteredConversations} />}
         folderComponent={<ChatFolders searchTerm={searchTerm} />}
         items={filteredConversations}
         searchTerm={searchTerm}
-        handleSearchTerm={(searchTerm: string) =>
-          chatDispatch({ field: 'searchTerm', value: searchTerm })
+        handleSearchTerm={(term: string) =>
+          chatDispatch({ field: 'searchTerm', value: term })
         }
         toggleOpen={handleToggleChatbar}
         handleCreateItem={handleNewConversation}
-        handleCreateFolder={() => handleCreateFolder(t('New folder'), 'chat')}
+        handleCreateFolder={() => handleCreateFolder(t('New folder') || 'New folder', 'chat')}
         handleDrop={handleDrop}
         footerComponent={<ChatbarSettings />}
       />

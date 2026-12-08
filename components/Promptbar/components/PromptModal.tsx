@@ -63,25 +63,25 @@ export const PromptModal: FC<Props> = ({ prompt, onClose, onUpdatePrompt }) => {
 
           <div
             ref={modalRef}
-            className="dark:border-netural-400 inline-block max-h-[400px] transform overflow-y-auto rounded-lg border border-gray-300 bg-white px-4 pt-5 pb-4 text-left align-bottom shadow-xl transition-all dark:bg-[#202123] sm:my-8 sm:max-h-[600px] sm:w-full sm:max-w-lg sm:p-6 sm:align-middle"
+            className="inline-block max-h-[400px] transform overflow-y-auto rounded-2xl border border-primary-500/20 glass-panel px-4 pt-5 pb-4 text-left align-bottom shadow-xl transition-all sm:my-8 sm:max-h-[600px] sm:w-full sm:max-w-lg sm:p-6 sm:align-middle"
             role="dialog"
           >
-            <div className="text-sm font-bold text-black dark:text-neutral-200">
+            <div className="text-sm font-bold text-gray-200">
               {t('Name')}
             </div>
             <input
               ref={nameInputRef}
-              className="mt-2 w-full rounded-lg border border-neutral-300 px-4 py-2 text-neutral-900 shadow focus:outline-none dark:border-[#1b2a4a] dark:bg-[#0f1d35] dark:text-neutral-100"
+              className="mt-2 w-full rounded-xl border border-primary-500/30 px-4 py-2 bg-[#0b1220]/50 text-gray-100 shadow focus:outline-none focus:border-primary-500 transition-colors"
               placeholder={t('A name for your prompt.') || ''}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
 
-            <div className="mt-6 text-sm font-bold text-black dark:text-neutral-200">
+            <div className="mt-6 text-sm font-bold text-gray-200">
               {t('Description')}
             </div>
             <textarea
-              className="mt-2 w-full rounded-lg border border-neutral-300 px-4 py-2 text-neutral-900 shadow focus:outline-none dark:border-[#1b2a4a] dark:bg-[#0f1d35] dark:text-neutral-100"
+              className="mt-2 w-full rounded-xl border border-primary-500/30 px-4 py-2 bg-[#0b1220]/50 text-gray-100 shadow focus:outline-none focus:border-primary-500 transition-colors"
               style={{ resize: 'none' }}
               placeholder={t('A description for your prompt.') || ''}
               value={description}
@@ -89,11 +89,11 @@ export const PromptModal: FC<Props> = ({ prompt, onClose, onUpdatePrompt }) => {
               rows={3}
             />
 
-            <div className="mt-6 text-sm font-bold text-black dark:text-neutral-200">
+            <div className="mt-6 text-sm font-bold text-gray-200">
               {t('Prompt')}
             </div>
             <textarea
-              className="mt-2 w-full rounded-lg border border-neutral-300 px-4 py-2 text-neutral-900 shadow focus:outline-none dark:border-[#1b2a4a] dark:bg-[#0f1d35] dark:text-neutral-100"
+              className="mt-2 w-full rounded-xl border border-primary-500/30 px-4 py-2 bg-[#0b1220]/50 text-gray-100 shadow focus:outline-none focus:border-primary-500 transition-colors font-mono text-sm"
               style={{ resize: 'none' }}
               placeholder={
                 t(
@@ -107,7 +107,7 @@ export const PromptModal: FC<Props> = ({ prompt, onClose, onUpdatePrompt }) => {
 
             <button
               type="button"
-              className="w-full px-4 py-2 mt-6 border rounded-lg shadow border-neutral-500 text-neutral-900 hover:bg-neutral-100 focus:outline-none dark:border-neutral-800 dark:border-opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-300"
+              className="w-full px-4 py-3 mt-6 border border-transparent rounded-xl shadow-lg bg-primary-600 text-white hover:bg-primary-700 focus:outline-none transition-all hover:scale-[1.02]"
               onClick={() => {
                 const updatedPrompt = {
                   ...prompt,

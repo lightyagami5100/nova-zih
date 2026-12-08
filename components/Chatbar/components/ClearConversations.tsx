@@ -1,8 +1,6 @@
 import { IconCheck, IconTrash, IconX } from '@tabler/icons-react';
 import { FC, useState } from 'react';
-
 import { useTranslation } from 'next-i18next';
-
 import { SidebarButton } from '@/components/Sidebar/SidebarButton';
 
 interface Props {
@@ -11,46 +9,44 @@ interface Props {
 
 export const ClearConversations: FC<Props> = ({ onClearConversations }) => {
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
-
   const { t } = useTranslation('sidebar');
 
-  const handleClearConversations = () => {
-    onClearConversations();
-    setIsConfirming(false);
-  };
-
   return isConfirming ? (
-    <div className="flex w-full cursor-pointer items-center rounded-lg py-3 px-3 hover:bg-blue-100 dark:hover:bg-white/10">
-      <IconTrash size={18} className="text-gray-500 dark:text-neutral-300" />
-
-      <div className="ml-3 flex-1 text-left text-[12.5px] leading-3 text-gray-700 dark:text-white">
-        {t('Are you sure?')}
-      </div>
-
-      <div className="flex w-[40px]">
-        <IconCheck
-          className="ml-auto mr-1 min-w-[20px] text-gray-500 hover:text-gray-700 dark:text-neutral-400 dark:hover:text-neutral-100"
-          size={18}
+    <div className="flex w-full items-center rounded-xl py-2 px-2.5 bg-red-500/10 text-red-600 dark:text-red-300">
+      <IconTrash size={16} className="shrink-0" />
+      <span className="ml-2.5 flex-1 text-left text-[13px] font-medium">
+        {t('Clear all?')}
+      </span>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label="Confirm clear"
+          className="p-1 rounded-lg hover:bg-red-500/20"
           onClick={(e) => {
             e.stopPropagation();
-            handleClearConversations();
+            onClearConversations();
+            setIsConfirming(false);
           }}
-        />
-
-        <IconX
-          className="ml-auto min-w-[20px] text-gray-500 hover:text-gray-700 dark:text-neutral-400 dark:hover:text-neutral-100"
-          size={18}
+        >
+          <IconCheck size={15} />
+        </button>
+        <button
+          type="button"
+          aria-label="Cancel clear"
+          className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10"
           onClick={(e) => {
             e.stopPropagation();
             setIsConfirming(false);
           }}
-        />
+        >
+          <IconX size={15} />
+        </button>
       </div>
     </div>
   ) : (
     <SidebarButton
-      text={t('Clear conversations')}
-      icon={<IconTrash size={18} />}
+      text={t('Clear conversations') || 'Clear conversations'}
+      icon={<IconTrash size={16} stroke={1.7} />}
       onClick={() => setIsConfirming(true)}
     />
   );

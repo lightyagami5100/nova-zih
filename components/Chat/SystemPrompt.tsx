@@ -13,6 +13,7 @@ import { DEFAULT_SYSTEM_PROMPT } from '@/utils/app/const';
 
 import { Conversation } from '@/types/chat';
 import { Prompt } from '@/types/prompt';
+import { DEFAULT_PERSONAS } from '@/types/persona';
 
 import { PromptList } from './PromptList';
 import { VariableModal } from './VariableModal';
@@ -183,6 +184,27 @@ export const SystemPrompt: FC<Props> = ({
   return (
     <div className="flex flex-col">
       <label className="mb-2 text-left text-neutral-700 dark:text-neutral-400">
+        {t('Persona')}
+      </label>
+      <select
+        className="w-full rounded-lg border border-neutral-200 bg-transparent px-4 py-3 text-neutral-900 dark:border-neutral-600 dark:text-neutral-100 mb-4"
+        onChange={(e) => {
+          const selectedPersona = DEFAULT_PERSONAS.find(p => p.id === e.target.value);
+          if (selectedPersona) {
+            setValue(selectedPersona.prompt);
+            onChangePrompt(selectedPersona.prompt);
+          }
+        }}
+      >
+        <option value="" disabled selected className="bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">Select a persona...</option>
+        {DEFAULT_PERSONAS.map((persona) => (
+          <option key={persona.id} value={persona.id} className="bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
+            {persona.name}
+          </option>
+        ))}
+      </select>
+
+      <label className="mb-2 text-left text-neutral-700 dark:text-neutral-400">
         {t('System Prompt')}
       </label>
       <textarea
@@ -192,11 +214,10 @@ export const SystemPrompt: FC<Props> = ({
           resize: 'none',
           bottom: `${textareaRef?.current?.scrollHeight}px`,
           maxHeight: '300px',
-          overflow: `${
-            textareaRef.current && textareaRef.current.scrollHeight > 400
-              ? 'auto'
-              : 'hidden'
-          }`,
+          overflow: `${textareaRef.current && textareaRef.current.scrollHeight > 400
+            ? 'auto'
+            : 'hidden'
+            }`,
         }}
         placeholder={
           t(`Enter a prompt or type "/" to select a prompt...`) || ''

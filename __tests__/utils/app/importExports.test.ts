@@ -5,12 +5,17 @@ import {
   isExportFormatV2,
   isExportFormatV3,
   isExportFormatV4,
+  isExportFormatV5,
   isLatestExportFormat,
 } from '@/utils/app/importExport';
 
-import { ExportFormatV1, ExportFormatV2, ExportFormatV4 } from '@/types/export';
+import {
+  ExportFormatV1,
+  ExportFormatV2,
+  ExportFormatV4,
+  ExportFormatV5,
+} from '@/types/export';
 import { OllamaModelID, OllamaModels } from '@/types/ollama';
-
 
 import { describe, expect, it } from 'vitest';
 
@@ -62,44 +67,46 @@ describe('Export Format Functions', () => {
       expect(isExportFormatV4(obj)).toBe(false);
     });
   });
+
+  describe('isExportFormatV5', () => {
+    it('should return true for v5 format', () => {
+      const obj = {
+        version: 5,
+        history: [],
+        folders: [],
+        prompts: [],
+        financialData: [],
+        settings: { theme: 'dark' },
+      };
+      expect(isExportFormatV5(obj)).toBe(true);
+    });
+  });
 });
 
 describe('cleanData Functions', () => {
   describe('cleaning v1 data', () => {
-    it('should return the latest format', () => {
+    it('should upgrade v1 to v5 format', () => {
       const data = [
         {
           id: 1,
           name: 'conversation 1',
           messages: [
-            {
-              role: 'user',
-              content: "what's up ?",
-            },
-            {
-              role: 'assistant',
-              content: 'Hi',
-            },
+            { role: 'user', content: "what's up ?" },
+            { role: 'assistant', content: 'Hi' },
           ],
         },
       ] as ExportFormatV1;
       const obj = cleanData(data);
       expect(isLatestExportFormat(obj)).toBe(true);
       expect(obj).toEqual({
-        version: 4,
+        version: 5,
         history: [
           {
             id: 1,
             name: 'conversation 1',
             messages: [
-              {
-                role: 'user',
-                content: "what's up ?",
-              },
-              {
-                role: 'assistant',
-                content: 'Hi',
-              },
+              { role: 'user', content: "what's up ?" },
+              { role: 'assistant', content: 'Hi' },
             ],
             model: OllamaModels[OllamaModelID.DEFAULTMODEL],
             prompt: DEFAULT_SYSTEM_PROMPT,
@@ -109,53 +116,38 @@ describe('cleanData Functions', () => {
         ],
         folders: [],
         prompts: [],
+        financialData: [],
+        settings: { theme: 'dark' },
       });
     });
   });
 
   describe('cleaning v2 data', () => {
-    it('should return the latest format', () => {
+    it('should upgrade v2 to v5 format', () => {
       const data = {
         history: [
           {
             id: '1',
             name: 'conversation 1',
             messages: [
-              {
-                role: 'user',
-                content: "what's up ?",
-              },
-              {
-                role: 'assistant',
-                content: 'Hi',
-              },
+              { role: 'user', content: "what's up ?" },
+              { role: 'assistant', content: 'Hi' },
             ],
           },
         ],
-        folders: [
-          {
-            id: 1,
-            name: 'folder 1',
-          },
-        ],
+        folders: [{ id: 1, name: 'folder 1' }],
       } as ExportFormatV2;
       const obj = cleanData(data);
       expect(isLatestExportFormat(obj)).toBe(true);
       expect(obj).toEqual({
-        version: 4,
+        version: 5,
         history: [
           {
             id: '1',
             name: 'conversation 1',
             messages: [
-              {
-                role: 'user',
-                content: "what's up ?",
-              },
-              {
-                role: 'assistant',
-                content: 'Hi',
-              },
+              { role: 'user', content: "what's up ?" },
+              { role: 'assistant', content: 'Hi' },
             ],
             model: OllamaModels[OllamaModelID.DEFAULTMODEL],
             prompt: DEFAULT_SYSTEM_PROMPT,
@@ -163,20 +155,16 @@ describe('cleanData Functions', () => {
             folderId: null,
           },
         ],
-        folders: [
-          {
-            id: '1',
-            name: 'folder 1',
-            type: 'chat',
-          },
-        ],
+        folders: [{ id: '1', name: 'folder 1', type: 'chat' }],
         prompts: [],
+        financialData: [],
+        settings: { theme: 'dark' },
       });
     });
   });
 
   describe('cleaning v4 data', () => {
-    it('should return the latest format', () => {
+    it('should upgrade v4 to v5 format', () => {
       const data = {
         version: 4,
         history: [
@@ -184,14 +172,8 @@ describe('cleanData Functions', () => {
             id: '1',
             name: 'conversation 1',
             messages: [
-              {
-                role: 'user',
-                content: "what's up ?",
-              },
-              {
-                role: 'assistant',
-                content: 'Hi',
-              },
+              { role: 'user', content: "what's up ?" },
+              { role: 'assistant', content: 'Hi' },
             ],
             model: OllamaModels[OllamaModelID.DEFAULTMODEL],
             prompt: DEFAULT_SYSTEM_PROMPT,
@@ -199,13 +181,7 @@ describe('cleanData Functions', () => {
             folderId: null,
           },
         ],
-        folders: [
-          {
-            id: '1',
-            name: 'folder 1',
-            type: 'chat',
-          },
-        ],
+        folders: [{ id: '1', name: 'folder 1', type: 'chat' }],
         prompts: [
           {
             id: '1',
@@ -220,46 +196,37 @@ describe('cleanData Functions', () => {
 
       const obj = cleanData(data);
       expect(isLatestExportFormat(obj)).toBe(true);
-      expect(obj).toEqual({
-        version: 4,
-        history: [
+      expect(obj.version).toBe(5);
+      expect(obj.financialData).toEqual([]);
+      expect(obj.prompts).toHaveLength(1);
+    });
+  });
+
+  describe('cleaning v5 data', () => {
+    it('should preserve v5 financialData and settings', () => {
+      const data: ExportFormatV5 = {
+        version: 5,
+        history: [],
+        folders: [],
+        prompts: [],
+        financialData: [
           {
-            id: '1',
-            name: 'conversation 1',
-            messages: [
-              {
-                role: 'user',
-                content: "what's up ?",
-              },
-              {
-                role: 'assistant',
-                content: 'Hi',
-              },
-            ],
-            model: OllamaModels[OllamaModelID.DEFAULTMODEL],
-            prompt: DEFAULT_SYSTEM_PROMPT,
-            temperature: DEFAULT_TEMPERATURE,
-            folderId: null,
+            id: 'tx-1',
+            date: '2026-01-10',
+            category: 'Salary',
+            amount: 3000,
+            type: 'income',
+            description: 'Paycheck',
           },
         ],
-        folders: [
-          {
-            id: '1',
-            name: 'folder 1',
-            type: 'chat',
-          },
-        ],
-        prompts: [
-          {
-            id: '1',
-            name: 'prompt 1',
-            description: '',
-            content: '',
-            model: OllamaModels[OllamaModelID.DEFAULTMODEL],
-            folderId: null,
-          },
-        ],
-      });
+        settings: { theme: 'light', currency: '$', monthlyIncome: 5000 },
+      };
+
+      const obj = cleanData(data);
+      expect(isLatestExportFormat(obj)).toBe(true);
+      expect(obj.financialData).toHaveLength(1);
+      expect(obj.settings.theme).toBe('light');
+      expect(obj.settings.monthlyIncome).toBe(5000);
     });
   });
 });

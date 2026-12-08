@@ -1,13 +1,13 @@
-import { FC, useContext, useEffect, useReducer, useRef } from 'react';
-
+import { IconCheck, IconServer, IconSparkles, IconX } from '@tabler/icons-react';
+import { FC, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
+import toast from 'react-hot-toast';
 
 import { useCreateReducer } from '@/hooks/useCreateReducer';
-
+import useApiService from '@/services/useApiService';
 import { getSettings, saveSettings } from '@/utils/app/settings';
-
+import { exportData } from '@/utils/app/importExport';
 import { Settings } from '@/types/settings';
-
 import HomeContext from '@/pages/api/home/home.context';
 
 interface Props {
@@ -15,87 +15,307 @@ interface Props {
   onClose: () => void;
 }
 
+const CURRENCIES = ['$', '€', '£', 'PKR ', '₹', 'AED ', '¥'];
+
 export const SettingDialog: FC<Props> = ({ open, onClose }) => {
   const { t } = useTranslation('settings');
-  const settings: Settings = getSettings();
+  const { getHealth } = useApiService();
+  const {
+    dispatch: homeDispatch,
+    refetchModels,
+    refetchHealth,
+    loadDemoWorkspace,
+  } = useContext(HomeContext);
+
   const { state, dispatch } = useCreateReducer<Settings>({
-    initialState: settings,
+    initialState: getSettings(),
   });
-  const { dispatch: homeDispatch } = useContext(HomeContext);
+
+  const [testingConn, setTestingConn] = useState(false);
+  const [testResult, setTestResult] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleMouseDown = (e: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-        window.addEventListener('mouseup', handleMouseUp);
+    if (open) {
+      const latest = getSettings();
+      const mem = localStorage.getItem('longTermMemory');
+      (Object.keys(latest) as (keyof Settings)[]).forEach((k) => {
+        dispatch({ field: k, value: latest[k] });
+      });
+      if (mem !== null && !latest.longTermMemory) {
+        dispatch({ field: 'longTermMemory', value: mem });
       }
-    };
+      setTestResult(null);
+    }
+  }, [open, dispatch]);
 
-    const handleMouseUp = (e: MouseEvent) => {
-      window.removeEventListener('mouseup', handleMouseUp);
-      onClose();
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
-    window.addEventListener('mousedown', handleMouseDown);
-
-    return () => {
-      window.removeEventListener('mousedown', handleMouseDown);
-    };
-  }, [onClose]);
+  const handleTestConnection = async () => {
+    setTestingConn(true);
+    setTestResult(null);
+    try {
+      const health = await getHealth(state.ollamaHost || '');
+      if (health.ok) {
+        setTestResult(`Connected • Ollama ${health.version || ''} (${health.host})`);
+      } else {
+        setTestResult(`Unreachable: ${health.error || 'Check Ollama service'}`);
+      }
+    } catch (e: any) {
+      setTestResult(`Error: ${e?.message || 'Failed'}`);
+    } finally {
+      setTestingConn(false);
+    }
+  };
 
   const handleSave = () => {
     homeDispatch({ field: 'lightMode', value: state.theme });
+    homeDispatch({ field: 'longTermMemory', value: state.longTermMemory || '' });
+    if (state.longTermMemory !== undefined) {
+      localStorage.setItem('longTermMemory', state.longTermMemory);
+    }
     saveSettings(state);
+    refetchHealth();
+    refetchModels();
+    toast.success('Settings saved');
+    onClose();
   };
 
-  // Render nothing if the dialog is not open.
-  if (!open) {
-    return <></>;
-  }
+  if (!open) return null;
 
-  // Render the dialog.
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <div className="fixed inset-0 z-10 overflow-hidden">
-        <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-          <div
-            className="hidden sm:inline-block sm:h-screen sm:align-middle"
-            aria-hidden="true"
-          />
-
-          <div
-            ref={modalRef}
-            className="dark:border-netural-400 inline-block max-h-[400px] transform overflow-y-auto rounded-lg border border-gray-300 bg-white px-4 pt-5 pb-4 text-left align-bottom shadow-xl transition-all dark:bg-[#202123] sm:my-8 sm:max-h-[600px] sm:w-full sm:max-w-lg sm:p-6 sm:align-middle"
-            role="dialog"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm px-4"
+      onMouseDown={(e) => {
+        if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        className="liquid-glass-elevated w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl p-6 text-slate-900 dark:text-white animate-scale-in"
+      >
+        <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+          <div>
+            <h2 className="text-lg font-semibold">{t('Settings') || 'Settings'}</h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Appearance, local AI engine, financial profile & demo presets
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close settings"
+            className="rounded-full p-1.5 text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
           >
-            <div className="text-lg pb-4 font-bold text-black dark:text-neutral-200">
-              {t('Settings')}
+            <IconX size={18} />
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-5 text-sm">
+          {/* Theme */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+              Appearance
+            </label>
+            <div className="liquid-segment grid grid-cols-2 gap-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => dispatch({ field: 'theme', value: 'dark' })}
+                className={`rounded-full py-2 transition-all ${
+                  state.theme === 'dark'
+                    ? 'liquid-segment-active'
+                    : 'text-slate-600 dark:text-zinc-400'
+                }`}
+              >
+                Obsidian Liquid Glass (Dark)
+              </button>
+              <button
+                type="button"
+                onClick={() => dispatch({ field: 'theme', value: 'light' })}
+                className={`rounded-full py-2 transition-all ${
+                  state.theme === 'light'
+                    ? 'liquid-segment-active'
+                    : 'text-slate-600 dark:text-zinc-400'
+                }`}
+              >
+                Daylight Frosted (Light)
+              </button>
+            </div>
+          </div>
+
+          {/* Ollama Engine */}
+          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              <IconServer size={14} />
+              <span>AI Engine Connection</span>
             </div>
 
-            <div className="text-sm font-bold mb-2 text-black dark:text-neutral-200">
-              {t('Theme')}
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-zinc-300 mb-1">
+                Ollama Host URL (leave blank for default http://127.0.0.1:11434)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={state.ollamaHost || ''}
+                  onChange={(e) =>
+                    dispatch({ field: 'ollamaHost', value: e.target.value })
+                  }
+                  placeholder="http://127.0.0.1:11434"
+                  className="flex-1 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-black/30 px-3.5 py-2 text-xs font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestConnection}
+                  disabled={testingConn}
+                  className="liquid-pill rounded-full px-3.5 py-2 text-xs font-medium shrink-0"
+                >
+                  {testingConn ? 'Testing...' : 'Test'}
+                </button>
+              </div>
+              {testResult && (
+                <div className="mt-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                  {testResult}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Financial Profile */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1">
+                Currency
+              </label>
+              <select
+                value={state.currency || '$'}
+                onChange={(e) =>
+                  dispatch({ field: 'currency', value: e.target.value })
+                }
+                className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2 text-xs"
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c} className="dark:bg-[#181A20]">
+                    {c.trim()}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <select
-              className="w-full cursor-pointer bg-transparent p-2 text-neutral-700 dark:text-neutral-200"
-              value={state.theme}
-              onChange={(event) =>
-                dispatch({ field: 'theme', value: event.target.value })
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1">
+                Base Monthly Income
+              </label>
+              <input
+                type="number"
+                value={state.monthlyIncome ?? ''}
+                onChange={(e) =>
+                  dispatch({
+                    field: 'monthlyIncome',
+                    value: e.target.value ? parseFloat(e.target.value) : undefined,
+                  })
+                }
+                placeholder="5000"
+                className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2 text-xs tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1">
+                Savings Goal (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={95}
+                value={state.savingsGoalPercent ?? 20}
+                onChange={(e) =>
+                  dispatch({
+                    field: 'savingsGoalPercent',
+                    value: e.target.value ? parseFloat(e.target.value) : 20,
+                  })
+                }
+                className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2 text-xs tabular-nums"
+              />
+            </div>
+          </div>
+
+          {/* Long Term Memory */}
+          <div>
+            <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1">
+              Long-Term Memory (injected privately into chat system prompts)
+            </label>
+            <textarea
+              rows={3}
+              value={state.longTermMemory || ''}
+              onChange={(e) =>
+                dispatch({ field: 'longTermMemory', value: e.target.value })
               }
-            >
-              <option value="dark">{t('Dark mode')}</option>
-              <option value="light">{t('Light mode')}</option>
-            </select>
+              placeholder="Degree major, monthly budget goals, preferred tech stack, or context..."
+              className="w-full resize-none rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] p-3 text-xs font-mono"
+            />
+          </div>
 
+          {/* Presentation & Demo Mode */}
+          <div className="glass-tile-bronze rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <IconSparkles size={14} />
+                <span>College Presentation & Demo Mode</span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-700/80 dark:text-zinc-300/85">
+                Load sample student finances, budgets, savings goals, and an indexed Operating Systems study note for live judging.
+              </p>
+            </div>
             <button
               type="button"
-              className="w-full px-4 py-2 mt-6 border rounded-lg shadow border-neutral-500 text-neutral-900 hover:bg-neutral-100 focus:outline-none dark:border-neutral-800 dark:border-opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-300"
               onClick={() => {
-                handleSave();
+                loadDemoWorkspace();
+                toast.success('Loaded College Demo Workspace');
                 onClose();
               }}
+              className="shrink-0 rounded-full bg-apple-blue hover:bg-apple-blueHover px-4 py-2 text-xs font-semibold text-white shadow-glass-sm"
             >
-              {t('Save')}
+              Load Demo Data
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between gap-3 pt-4 border-t border-black/10 dark:border-white/10">
+          <button
+            type="button"
+            onClick={exportData}
+            className="liquid-pill rounded-full px-4 py-2 text-xs font-medium"
+          >
+            Export JSON Backup
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="liquid-pill rounded-full px-4 py-2 text-xs font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="inline-flex items-center gap-1.5 rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-semibold text-white shadow-glass-pill"
+            >
+              <IconCheck size={15} />
+              Save Changes
             </button>
           </div>
         </div>

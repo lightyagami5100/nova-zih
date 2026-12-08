@@ -12,12 +12,51 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 const MAX_PAGES = 100;
 const MAX_TEXT_LENGTH = 50000;
 
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Maximum file size is 50MB');
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
+function sanitizeFileName(raw: string): string {
+  const base = raw.split(/[/\\]/).pop() || 'document.pdf';
+  const cleaned = base.replace(/[\x00-\x1f\x7f]/g, '').trim();
+  return (cleaned || 'document.pdf').slice(0, 120);
+}
+
 async function readRawBody(req: NextApiRequest): Promise<Buffer> {
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
   return await new Promise((resolve, reject) => {
-    req.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
+    let settled = false;
+
+    req.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_FILE_SIZE) {
+        settled = true;
+        req.destroy();
+        reject(new PayloadTooLargeError());
+        return;
+      }
+      chunks.push(Buffer.from(chunk));
+    });
+
+    req.on('end', () => {
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks));
+      }
+    });
+
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
   });
 }
 
@@ -30,30 +69,53 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const contentType = req.headers['content-type'] || '';
     const fileNameHeader = req.headers['x-file-name'];
-    const fileName = Array.isArray(fileNameHeader)
+    const rawHeader = Array.isArray(fileNameHeader)
       ? fileNameHeader[0]
       : fileNameHeader || 'document.pdf';
+    let decodedName = rawHeader;
+    try {
+      decodedName = decodeURIComponent(rawHeader);
+    } catch {
+      // keep rawHeader if malformed encoding
+    }
+    const fileName = sanitizeFileName(decodedName);
 
     if (typeof contentType === 'string' && !contentType.includes('pdf')) {
-      return res.status(400).json({ error: 'Invalid content type', message: 'Expected application/pdf' });
+      return res
+        .status(400)
+        .json({ error: 'Invalid content type', message: 'Expected application/pdf' });
     }
 
     const buffer = await readRawBody(req);
     if (!buffer || buffer.length === 0) {
-      return res.status(400).json({ error: 'Empty body', message: 'No file data received' });
+      return res
+        .status(400)
+        .json({ error: 'Empty body', message: 'No file data received' });
     }
-    if (buffer.length > MAX_FILE_SIZE) {
-      return res.status(413).json({ error: 'File too large', message: 'Maximum size is 50MB' });
+
+    // Verify PDF magic bytes (%PDF-)
+    if (buffer.length < 5 || buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      return res
+        .status(400)
+        .json({ error: 'Invalid PDF', message: 'Uploaded file is not a valid PDF document' });
     }
 
     const data = await pdf(buffer);
 
     if (!data.text || data.text.trim().length === 0) {
-      return res.status(400).json({ error: 'PDF Error', message: 'PDF appears password protected or has no text', type: 'password_protected' });
+      return res.status(400).json({
+        error: 'PDF Error',
+        message: 'PDF appears password protected or contains no extractable text',
+        type: 'password_protected',
+      });
     }
 
     if (data.numpages > MAX_PAGES) {
-      return res.status(413).json({ error: 'Too many pages', message: `PDF has ${data.numpages} pages, max is ${MAX_PAGES}`, type: 'too_large' });
+      return res.status(413).json({
+        error: 'Too many pages',
+        message: `PDF has ${data.numpages} pages, max is ${MAX_PAGES}`,
+        type: 'too_large',
+      });
     }
 
     let text = data.text;
@@ -76,9 +138,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
   } catch (error: any) {
-    const msg = error?.message || 'Failed to parse PDF file';
-    const status = msg.includes('Invalid PDF') ? 400 : 500;
-    return res.status(status).json({ error: 'Parse error', message: msg });
+    if (error instanceof PayloadTooLargeError) {
+      return res
+        .status(413)
+        .json({ error: 'File too large', message: 'Maximum file size is 50MB' });
+    }
+    const msg = error?.message || '';
+    const isInvalid = msg.includes('Invalid PDF');
+    return res.status(isInvalid ? 400 : 500).json({
+      error: isInvalid ? 'Invalid PDF' : 'Parse error',
+      message: isInvalid ? 'Invalid PDF file format' : 'Failed to parse PDF file',
+    });
   }
 }
-

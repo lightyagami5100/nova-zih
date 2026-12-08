@@ -1,34 +1,59 @@
 const { i18n } = require('./next-i18next.config');
 
+const isDev = process.env.NODE_ENV !== 'production';
+
+const cspDirectives = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   i18n,
   reactStrictMode: true,
-  
-  // Configure to use Turbopack in development
-  experimental: {
-    turbo: {
-      // Enable Turbopack in development
-      // This is now stable in Next.js 15
-    },
+  poweredByHeader: false,
+
+  compiler: {
+    removeConsole: false,
   },
+
+  experimental: {},
 
   eslint: {
-    // Warning: This allows production builds to successfully complete even if
-    // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
-  
-  // Also ignore TypeScript errors to make the build pass
+
   typescript: {
-    // !! WARN !!
-    // Dangerously allow production builds to successfully complete even if
-    // your project has type errors.
-    // !! WARN !!
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 
-  webpack(config, { isServer, dev }) {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Content-Security-Policy', value: cspDirectives },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-DNS-Prefetch-Control', value: 'off' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), geolocation=(), payment=(), microphone=(self)',
+          },
+        ],
+      },
+    ];
+  },
+
+  webpack(config) {
     config.experiments = {
       asyncWebAssembly: true,
       layers: true,

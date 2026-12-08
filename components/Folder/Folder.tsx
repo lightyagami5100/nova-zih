@@ -2,6 +2,7 @@ import {
   IconCaretDown,
   IconCaretRight,
   IconCheck,
+  IconFolder,
   IconPencil,
   IconTrash,
   IconX,
@@ -15,9 +16,7 @@ import {
 } from 'react';
 
 import { FolderInterface } from '@/types/folder';
-
 import HomeContext from '@/pages/api/home/home.context';
-
 import SidebarActionButton from '@/components/Buttons/SidebarActionButton';
 
 interface Props {
@@ -40,15 +39,19 @@ const Folder = ({
   const [renameValue, setRenameValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleEnterDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const handleEnterDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleRename();
+    } else if (e.key === 'Escape') {
+      setIsRenaming(false);
     }
   };
 
   const handleRename = () => {
-    handleUpdateFolder(currentFolder.id, renameValue);
+    if (renameValue.trim()) {
+      handleUpdateFolder(currentFolder.id, renameValue.trim());
+    }
     setRenameValue('');
     setIsRenaming(false);
   };
@@ -56,10 +59,8 @@ const Folder = ({
   const dropHandler = (e: any) => {
     if (e.dataTransfer) {
       setIsOpen(true);
-
       handleDrop(e, currentFolder);
-
-      e.target.style.background = 'none';
+      e.currentTarget.style.background = 'transparent';
     }
   };
 
@@ -68,44 +69,30 @@ const Folder = ({
   };
 
   const highlightDrop = (e: any) => {
-    // light: blue-200, dark: slate-800
-    e.target.style.background = 'var(--folder-highlight, #bfdbfe)';
+    e.currentTarget.style.background = 'rgba(0, 113, 227, 0.1)';
   };
 
   const removeHighlight = (e: any) => {
-    e.target.style.background = 'none';
+    e.currentTarget.style.background = 'transparent';
   };
 
   useEffect(() => {
-    if (isRenaming) {
-      setIsDeleting(false);
-    } else if (isDeleting) {
-      setIsRenaming(false);
-    }
+    if (isRenaming) setIsDeleting(false);
+    else if (isDeleting) setIsRenaming(false);
   }, [isRenaming, isDeleting]);
 
   useEffect(() => {
-    if (searchTerm) {
-      setIsOpen(true);
-    } else {
-      setIsOpen(false);
-    }
+    setIsOpen(Boolean(searchTerm));
   }, [searchTerm]);
 
   return (
     <>
-      <div className="relative flex items-center">
+      <div className="group relative flex items-center">
         {isRenaming ? (
-          <div className="flex w-full items-center gap-3 bg-blue-100 dark:bg-gray-800/90 p-3">
-            <div className="flex h-6 w-6 items-center justify-center">
-              {isOpen ? (
-                <IconCaretDown size={16} stroke={1.5} />
-              ) : (
-                <IconCaretRight size={16} stroke={1.5} />
-              )}
-            </div>
+          <div className="flex w-full items-center gap-2 rounded-2xl bg-black/5 dark:bg-white/10 p-2.5 pr-14">
+            <IconFolder size={16} className="shrink-0 text-apple-blue" />
             <input
-              className="mr-12 flex-1 overflow-hidden overflow-ellipsis border-neutral-300 bg-transparent text-left text-[12.5px] leading-3 text-gray-800 dark:text-white outline-none focus:border-blue-300"
+              className="flex-1 min-w-0 bg-transparent text-left text-[13px] text-slate-900 dark:text-white outline-none"
               type="text"
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
@@ -115,44 +102,40 @@ const Folder = ({
           </div>
         ) : (
           <button
-            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg p-3 text-sm transition-colors duration-200 hover:bg-blue-100 dark:hover:bg-gray-800/90`}
+            type="button"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-2xl px-2.5 py-2 text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/[0.06]"
             onClick={() => setIsOpen(!isOpen)}
-            onDrop={(e) => dropHandler(e)}
+            onDrop={dropHandler}
             onDragOver={allowDrop}
             onDragEnter={highlightDrop}
             onDragLeave={removeHighlight}
           >
-            <div className="flex h-6 w-6 items-center justify-center text-neutral-400">
+            <span className="flex h-6 w-6 items-center justify-center text-slate-400 dark:text-zinc-400">
               {isOpen ? (
-                <IconCaretDown size={16} stroke={1.5} />
+                <IconCaretDown size={15} stroke={1.8} />
               ) : (
-                <IconCaretRight size={16} stroke={1.5} />
+                <IconCaretRight size={15} stroke={1.8} />
               )}
-            </div>
+            </span>
 
-            <div className="relative max-h-5 flex-1 overflow-hidden text-ellipsis whitespace-nowrap break-all text-left text-[12.5px] leading-3 text-gray-800 dark:text-white">
+            <span className="flex-1 truncate text-left text-[13px] font-medium text-slate-800 dark:text-zinc-200 pr-12">
               {currentFolder.name}
-            </div>
+            </span>
           </button>
         )}
 
-        {(isDeleting || isRenaming) && (
-          <div className="absolute right-1 z-10 flex text-gray-300">
+        {(isDeleting || isRenaming) ? (
+          <div className="absolute right-1.5 z-10 flex items-center gap-0.5">
             <SidebarActionButton
               handleClick={(e) => {
                 e.stopPropagation();
-
-                if (isDeleting) {
-                  handleDeleteFolder(currentFolder.id);
-                } else if (isRenaming) {
-                  handleRename();
-                }
-
+                if (isDeleting) handleDeleteFolder(currentFolder.id);
+                else if (isRenaming) handleRename();
                 setIsDeleting(false);
                 setIsRenaming(false);
               }}
             >
-              <IconCheck size={18} stroke={1.5} />
+              <IconCheck size={15} stroke={2} />
             </SidebarActionButton>
             <SidebarActionButton
               handleClick={(e) => {
@@ -161,13 +144,11 @@ const Folder = ({
                 setIsRenaming(false);
               }}
             >
-              <IconX size={18} stroke={1.5} />
+              <IconX size={15} stroke={2} />
             </SidebarActionButton>
           </div>
-        )}
-
-        {!isDeleting && !isRenaming && (
-          <div className="absolute right-1 z-10 flex text-gray-300">
+        ) : (
+          <div className="absolute right-1.5 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <SidebarActionButton
               handleClick={(e) => {
                 e.stopPropagation();
@@ -175,7 +156,7 @@ const Folder = ({
                 setRenameValue(currentFolder.name);
               }}
             >
-              <IconPencil size={18} stroke={1.5} />
+              <IconPencil size={14} stroke={1.7} />
             </SidebarActionButton>
             <SidebarActionButton
               handleClick={(e) => {
@@ -183,13 +164,13 @@ const Folder = ({
                 setIsDeleting(true);
               }}
             >
-              <IconTrash size={18} stroke={1.5} />
+              <IconTrash size={14} stroke={1.7} />
             </SidebarActionButton>
           </div>
         )}
       </div>
 
-      {isOpen ? folderComponent : null}
+      {isOpen ? <div className="pl-3 space-y-1">{folderComponent}</div> : null}
     </>
   );
 };

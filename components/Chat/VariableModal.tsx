@@ -1,5 +1,5 @@
 import { FC, KeyboardEvent, useEffect, useRef, useState } from 'react';
-
+import toast from 'react-hot-toast';
 import { Prompt } from '@/types/prompt';
 
 interface Props {
@@ -32,14 +32,14 @@ export const VariableModal: FC<Props> = ({
   const handleChange = (index: number, value: string) => {
     setUpdatedVariables((prev) => {
       const updated = [...prev];
-      updated[index].value = value;
+      updated[index] = { ...updated[index], value };
       return updated;
     });
   };
 
   const handleSubmit = () => {
-    if (updatedVariables.some((variable) => variable.value === '')) {
-      alert('Please fill out all variables');
+    if (updatedVariables.some((variable) => variable.value.trim() === '')) {
+      toast.error('Please fill out all prompt variables');
       return;
     }
 
@@ -63,61 +63,65 @@ export const VariableModal: FC<Props> = ({
       }
     };
 
-    window.addEventListener('click', handleOutsideClick);
-
-    return () => {
-      window.removeEventListener('click', handleOutsideClick);
-    };
+    window.addEventListener('mousedown', handleOutsideClick);
+    return () => window.removeEventListener('mousedown', handleOutsideClick);
   }, [onClose]);
 
   useEffect(() => {
-    if (nameInputRef.current) {
-      nameInputRef.current.focus();
-    }
+    nameInputRef.current?.focus();
   }, []);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm px-4"
       onKeyDown={handleKeyDown}
     >
       <div
         ref={modalRef}
-        className="dark:border-netural-400 inline-block max-h-[400px] transform overflow-y-auto rounded-lg border border-gray-300 bg-white px-4 pt-5 pb-4 text-left align-bottom shadow-xl transition-all dark:bg-[#202123] sm:my-8 sm:max-h-[600px] sm:w-full sm:max-w-lg sm:p-6 sm:align-middle"
+        className="liquid-glass-elevated w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-3xl p-6 text-slate-900 dark:text-white animate-scale-in"
         role="dialog"
       >
-        <div className="mb-4 text-xl font-bold text-black dark:text-neutral-200">
-          {prompt.name}
-        </div>
-
-        <div className="mb-4 text-sm italic text-black dark:text-neutral-200">
-          {prompt.description}
-        </div>
-
-        {updatedVariables.map((variable, index) => (
-          <div className="mb-4" key={index}>
-            <div className="mb-2 text-sm font-bold text-neutral-200">
-              {variable.key}
-            </div>
-
-            <textarea
-              ref={index === 0 ? nameInputRef : undefined}
-              className="mt-1 w-full rounded-lg border border-neutral-300 px-4 py-2 text-neutral-900 shadow focus:outline-none dark:border-[#1b2a4a] dark:bg-[#0f1d35] dark:text-neutral-100"
-              style={{ resize: 'none' }}
-              placeholder={`Enter a value for ${variable.key}...`}
-              value={variable.value}
-              onChange={(e) => handleChange(index, e.target.value)}
-              rows={3}
-            />
+        <div className="mb-1 text-lg font-semibold">{prompt?.name}</div>
+        {prompt?.description && (
+          <div className="mb-4 text-xs text-slate-500 dark:text-zinc-400">
+            {prompt.description}
           </div>
-        ))}
+        )}
 
-        <button
-          className="mt-6 w-full rounded-lg border border-neutral-500 px-4 py-2 text-neutral-900 shadow hover:bg-neutral-100 focus:outline-none dark:border-neutral-800 dark:border-opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-300"
-          onClick={handleSubmit}
-        >
-          Submit
-        </button>
+        <div className="space-y-3">
+          {updatedVariables.map((variable, index) => (
+            <div key={variable.key}>
+              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                {variable.key}
+              </label>
+              <textarea
+                ref={index === 0 ? nameInputRef : undefined}
+                className="w-full resize-none rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-apple-blue/60"
+                placeholder={`Enter value for ${variable.key}...`}
+                value={variable.value}
+                onChange={(e) => handleChange(index, e.target.value)}
+                rows={3}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="liquid-pill rounded-full px-4 py-2 text-xs font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="rounded-full bg-apple-blue hover:bg-apple-blueHover px-5 py-2 text-xs font-medium text-white shadow-glass-pill"
+            onClick={handleSubmit}
+          >
+            Insert Prompt
+          </button>
+        </div>
       </div>
     </div>
   );

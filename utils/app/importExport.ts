@@ -4,6 +4,7 @@ import {
   ExportFormatV2,
   ExportFormatV3,
   ExportFormatV4,
+  ExportFormatV5,
   LatestExportFormat,
   SupportedExportFormats,
 } from '@/types/export';
@@ -11,38 +12,45 @@ import { FolderInterface } from '@/types/folder';
 import { Prompt } from '@/types/prompt';
 
 import { cleanConversationHistory } from './clean';
+import { DEFAULT_SETTINGS } from './settings';
 
 export function isExportFormatV1(obj: any): obj is ExportFormatV1 {
   return Array.isArray(obj);
 }
 
 export function isExportFormatV2(obj: any): obj is ExportFormatV2 {
-  return !('version' in obj) && 'folders' in obj && 'history' in obj;
+  return Boolean(obj) && !('version' in obj) && 'folders' in obj && 'history' in obj;
 }
 
 export function isExportFormatV3(obj: any): obj is ExportFormatV3 {
-  return obj.version === 3;
+  return Boolean(obj) && obj.version === 3;
 }
 
 export function isExportFormatV4(obj: any): obj is ExportFormatV4 {
-  return obj.version === 4;
+  return Boolean(obj) && obj.version === 4;
 }
 
-export const isLatestExportFormat = isExportFormatV4;
+export function isExportFormatV5(obj: any): obj is ExportFormatV5 {
+  return Boolean(obj) && obj.version === 5;
+}
+
+export const isLatestExportFormat = isExportFormatV5;
 
 export function cleanData(data: SupportedExportFormats): LatestExportFormat {
   if (isExportFormatV1(data)) {
     return {
-      version: 4,
+      version: 5,
       history: cleanConversationHistory(data),
       folders: [],
       prompts: [],
+      financialData: [],
+      settings: { theme: 'dark' },
     };
   }
 
   if (isExportFormatV2(data)) {
     return {
-      version: 4,
+      version: 5,
       history: cleanConversationHistory(data.history || []),
       folders: (data.folders || []).map((chatFolder) => ({
         id: chatFolder.id.toString(),
@@ -50,15 +58,44 @@ export function cleanData(data: SupportedExportFormats): LatestExportFormat {
         type: 'chat',
       })),
       prompts: [],
+      financialData: [],
+      settings: { theme: 'dark' },
     };
   }
 
   if (isExportFormatV3(data)) {
-    return { ...data, version: 4, prompts: [] };
+    return {
+      ...data,
+      history: cleanConversationHistory(data.history || []),
+      version: 5,
+      prompts: [],
+      financialData: [],
+      settings: { theme: 'dark' },
+    };
   }
 
   if (isExportFormatV4(data)) {
-    return data;
+    return {
+      ...data,
+      history: cleanConversationHistory(data.history || []),
+      version: 5,
+      financialData: [],
+      settings: { theme: 'dark' },
+    };
+  }
+
+  if (isExportFormatV5(data)) {
+    return {
+      ...data,
+      history: cleanConversationHistory(data.history || []),
+      folders: Array.isArray(data.folders) ? data.folders : [],
+      prompts: Array.isArray(data.prompts) ? data.prompts : [],
+      financialData: Array.isArray(data.financialData) ? data.financialData : [],
+      settings: data.settings ? { ...DEFAULT_SETTINGS, ...data.settings } : { theme: 'dark' },
+      ...(Array.isArray(data.budgets) ? { budgets: data.budgets } : {}),
+      ...(Array.isArray(data.savingsGoals) ? { savingsGoals: data.savingsGoals } : {}),
+      ...(Array.isArray(data.knowledgeDocs) ? { knowledgeDocs: data.knowledgeDocs } : {}),
+    };
   }
 
   throw new Error('Unsupported data format');
@@ -72,35 +109,35 @@ function currentDate() {
 }
 
 export const exportData = () => {
-  let history = localStorage.getItem('conversationHistory');
-  let folders = localStorage.getItem('folders');
-  let prompts = localStorage.getItem('prompts');
+  if (typeof window === 'undefined') return;
+  const parseKey = (key: string) => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return undefined;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+  };
 
-  if (history) {
-    history = JSON.parse(history);
-  }
-
-  if (folders) {
-    folders = JSON.parse(folders);
-  }
-
-  if (prompts) {
-    prompts = JSON.parse(prompts);
-  }
-
-  const data = {
-    version: 4,
-    history: history || [],
-    folders: folders || [],
-    prompts: prompts || [],
-  } as LatestExportFormat;
+  const data: LatestExportFormat = {
+    version: 5,
+    history: parseKey('conversationHistory') || [],
+    folders: parseKey('folders') || [],
+    prompts: parseKey('prompts') || [],
+    financialData: parseKey('financialData') || [],
+    settings: parseKey('settings') || { theme: 'dark' },
+    budgets: parseKey('novaBudgets') || [],
+    savingsGoals: parseKey('novaSavingsGoals') || [],
+    knowledgeDocs: parseKey('novaKnowledgeDocs') || [],
+  };
 
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: 'application/json',
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.download = `chatbot_ui_history_${currentDate()}.json`;
+  link.download = `nova_backup_${currentDate()}.json`;
   link.href = url;
   link.style.display = 'none';
   document.body.appendChild(link);
@@ -112,7 +149,16 @@ export const exportData = () => {
 export const importData = (
   data: SupportedExportFormats,
 ): LatestExportFormat => {
-  const { history, folders, prompts } = cleanData(data);
+  const {
+    history,
+    folders,
+    prompts,
+    financialData,
+    settings,
+    budgets,
+    savingsGoals,
+    knowledgeDocs,
+  } = cleanData(data);
 
   const oldConversations = localStorage.getItem('conversationHistory');
   const oldConversationsParsed = oldConversations
@@ -155,10 +201,38 @@ export const importData = (
   );
   localStorage.setItem('prompts', JSON.stringify(newPrompts));
 
+  if (financialData && financialData.length > 0) {
+    localStorage.setItem('financialData', JSON.stringify(financialData));
+  }
+
+  if (budgets && budgets.length > 0) {
+    localStorage.setItem('novaBudgets', JSON.stringify(budgets));
+  }
+
+  if (savingsGoals && savingsGoals.length > 0) {
+    localStorage.setItem('novaSavingsGoals', JSON.stringify(savingsGoals));
+  }
+
+  if (knowledgeDocs && knowledgeDocs.length > 0) {
+    localStorage.setItem('novaKnowledgeDocs', JSON.stringify(knowledgeDocs));
+  }
+
+  if (settings) {
+    localStorage.setItem('settings', JSON.stringify(settings));
+    if (settings.longTermMemory !== undefined) {
+      localStorage.setItem('longTermMemory', settings.longTermMemory);
+    }
+  }
+
   return {
-    version: 4,
+    version: 5,
     history: newHistory,
     folders: newFolders,
     prompts: newPrompts,
+    financialData: financialData || [],
+    settings: settings || { theme: 'dark' },
+    budgets,
+    savingsGoals,
+    knowledgeDocs,
   };
 };

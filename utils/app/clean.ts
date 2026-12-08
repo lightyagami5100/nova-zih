@@ -4,89 +4,59 @@ import { OllamaModelID, OllamaModels } from '@/types/ollama';
 import { DEFAULT_SYSTEM_PROMPT, DEFAULT_TEMPERATURE } from './const';
 
 export const cleanSelectedConversation = (conversation: Conversation) => {
-  // added model for each conversation (3/20/23)
-  // added system prompt for each conversation (3/21/23)
-  // added folders (3/23/23)
-  // added prompts (3/26/23)
-  // added messages (4/16/23)
+  let updatedConversation = { ...conversation };
 
-  let updatedConversation = conversation;
-
-  // check for model on each conversation
   if (!updatedConversation.model) {
-    updatedConversation = {
-      ...updatedConversation,
-      model: updatedConversation.model || OllamaModels[OllamaModelID.DEFAULTMODEL],
-    };
+    updatedConversation.model = OllamaModels[OllamaModelID.DEFAULTMODEL];
   }
 
-  // check for system prompt on each conversation
-  if (!updatedConversation.prompt) {
-    updatedConversation = {
-      ...updatedConversation,
-      prompt: updatedConversation.prompt || DEFAULT_SYSTEM_PROMPT,
-    };
+  if (updatedConversation.prompt === undefined || updatedConversation.prompt === null) {
+    updatedConversation.prompt = DEFAULT_SYSTEM_PROMPT;
   }
 
-  if (!updatedConversation.temperature) {
-    updatedConversation = {
-      ...updatedConversation,
-      temperature: updatedConversation.temperature || DEFAULT_TEMPERATURE,
-    };
+  if (updatedConversation.temperature === undefined || updatedConversation.temperature === null) {
+    updatedConversation.temperature = DEFAULT_TEMPERATURE;
   }
 
-  if (!updatedConversation.folderId) {
-    updatedConversation = {
-      ...updatedConversation,
-      folderId: updatedConversation.folderId || null,
-    };
+  if (updatedConversation.folderId === undefined) {
+    updatedConversation.folderId = null;
   }
 
-  if (!updatedConversation.messages) {
-    updatedConversation = {
-      ...updatedConversation,
-      messages: updatedConversation.messages || [],
-    };
+  if (!Array.isArray(updatedConversation.messages)) {
+    updatedConversation.messages = [];
   }
 
   return updatedConversation;
 };
 
 export const cleanConversationHistory = (history: any[]): Conversation[] => {
-  // added model for each conversation (3/20/23)
-  // added system prompt for each conversation (3/21/23)
-  // added folders (3/23/23)
-  // added prompts (3/26/23)
-  // added messages (4/16/23)
-
   if (!Array.isArray(history)) {
     console.warn('history is not an array. Returning an empty array.');
     return [];
   }
 
-  return history.reduce((acc: any[], conversation) => {
+  return history.reduce((acc: Conversation[], conversation) => {
     try {
-      if (!conversation.model) {
-        conversation.model =  OllamaModels[OllamaModelID.DEFAULTMODEL];
+      if (!conversation || typeof conversation !== 'object') {
+        return acc;
       }
 
-      if (!conversation.prompt) {
-        conversation.prompt = DEFAULT_SYSTEM_PROMPT;
-      }
+      const cleaned: Conversation = {
+        ...conversation,
+        model: conversation.model || OllamaModels[OllamaModelID.DEFAULTMODEL],
+        prompt:
+          conversation.prompt !== undefined && conversation.prompt !== null
+            ? conversation.prompt
+            : DEFAULT_SYSTEM_PROMPT,
+        temperature:
+          conversation.temperature !== undefined && conversation.temperature !== null
+            ? conversation.temperature
+            : DEFAULT_TEMPERATURE,
+        folderId: conversation.folderId ?? null,
+        messages: Array.isArray(conversation.messages) ? conversation.messages : [],
+      };
 
-      if (!conversation.temperature) {
-        conversation.temperature = DEFAULT_TEMPERATURE;
-      }
-
-      if (!conversation.folderId) {
-        conversation.folderId = null;
-      }
-
-      if (!conversation.messages) {
-        conversation.messages = [];
-      }
-
-      acc.push(conversation);
+      acc.push(cleaned);
       return acc;
     } catch (error) {
       console.warn(

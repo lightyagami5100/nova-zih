@@ -6,7 +6,7 @@ import { Conversation } from '@/types/chat';
 import { KeyValuePair } from '@/types/data';
 import { FolderType } from '@/types/folder';
 
-import { HomeInitialState } from './home.state';
+import { ActiveView, HomeInitialState } from './home.state';
 
 export interface HomeContextProps {
   state: HomeInitialState;
@@ -20,6 +20,10 @@ export interface HomeContextProps {
     conversation: Conversation,
     data: KeyValuePair,
   ) => void;
+  setActiveView: (view: ActiveView) => void;
+  refetchModels: () => Promise<unknown>;
+  refetchHealth: () => Promise<unknown>;
+  loadDemoWorkspace: () => void;
 }
 
 const HomeContext = createContext<HomeContextProps>(undefined!);

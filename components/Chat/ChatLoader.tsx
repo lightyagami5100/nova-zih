@@ -1,21 +1,23 @@
-import { IconRobot } from '@tabler/icons-react';
+import { IconSparkles } from '@tabler/icons-react';
 import { FC } from 'react';
 
-interface Props { }
+interface Props {}
 
 export const ChatLoader: FC<Props> = () => {
   return (
-    <div
-      className="group border-b border-gray-200 bg-gray-50/90 text-gray-800 dark:border-[#1b2a4a] dark:bg-[#0f1d35]/95 dark:text-gray-100"
-      style={{ overflowWrap: 'anywhere' }}
-    >
-      <div className="m-auto flex gap-3 p-3 text-base md:max-w-2xl md:gap-4 md:py-4 lg:max-w-2xl lg:px-0 xl:max-w-3xl">
-        <div className="min-w-[40px] items-end">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-r from-purple-500/70 to-blue-500/70 text-white">
-            <IconRobot size={20} stroke={2.5} />
-          </div>
+    <div className="mx-auto max-w-3xl px-4 py-2">
+      <div className="liquid-glass inline-flex items-center gap-3 rounded-2xl px-4 py-3">
+        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-apple-blue/15 text-apple-blue">
+          <IconSparkles size={15} className="animate-pulse" />
         </div>
-        <span className="animate-pulse cursor-default mt-1">▍</span>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-zinc-300">
+          <span>NOVA is thinking</span>
+          <span className="flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-apple-blue animate-bounce [animation-delay:-0.2s]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-apple-blue animate-bounce [animation-delay:-0.1s]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-apple-blue animate-bounce" />
+          </span>
+        </div>
       </div>
     </div>
   );

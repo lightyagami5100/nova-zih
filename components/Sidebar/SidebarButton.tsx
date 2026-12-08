@@ -1,21 +1,25 @@
-import { FC } from 'react';
+import React, { FC } from 'react';
 
 interface Props {
   text: string;
-  icon: JSX.Element;
+  icon: React.ReactNode;
   onClick: () => void;
+  active?: boolean;
 }
 
-export const SidebarButton: FC<Props> = ({ text, icon, onClick }) => {
+export const SidebarButton: FC<Props> = ({ text, icon, onClick, active }) => {
   return (
     <button
-      className="flex w-full cursor-pointer select-none items-center gap-3 rounded-md py-3 px-3 text-[14px] leading-3 
-      text-gray-700 hover:bg-blue-100 transition-colors duration-200
-      dark:text-white dark:hover:bg-white/10"
+      type="button"
+      className={`flex w-full cursor-pointer select-none items-center gap-2.5 rounded-xl py-2 px-2.5 text-[13px] font-medium transition-all duration-150 ${
+        active
+          ? 'bg-apple-blue/15 text-apple-blue dark:text-sky-400'
+          : 'text-slate-700 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10'
+      }`}
       onClick={onClick}
     >
-      <div>{icon}</div>
-      <span>{text}</span>
+      <span className="shrink-0 opacity-85">{icon}</span>
+      <span className="truncate">{text}</span>
     </button>
   );
 };

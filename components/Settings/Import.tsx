@@ -1,10 +1,9 @@
 import { IconFileImport } from '@tabler/icons-react';
 import { FC } from 'react';
-
 import { useTranslation } from 'next-i18next';
+import toast from 'react-hot-toast';
 
 import { SupportedExportFormats } from '@/types/export';
-
 import { SidebarButton } from '../Sidebar/SidebarButton';
 
 interface Props {
@@ -26,17 +25,25 @@ export const Import: FC<Props> = ({ onImport }) => {
 
           const file = e.target.files[0];
           const reader = new FileReader();
-          reader.onload = (e) => {
-            let json = JSON.parse(e.target?.result as string);
-            onImport(json);
+          reader.onload = (ev) => {
+            try {
+              const json = JSON.parse(String(ev.target?.result || ''));
+              onImport(json);
+              toast.success('Backup imported');
+            } catch (err) {
+              toast.error(
+                err instanceof Error ? err.message : 'Invalid backup JSON file',
+              );
+            }
           };
           reader.readAsText(file);
+          e.target.value = '';
         }}
       />
 
       <SidebarButton
-        text={t('Import data')}
-        icon={<IconFileImport size={18} />}
+        text={t('Import data') || 'Import backup'}
+        icon={<IconFileImport size={16} stroke={1.7} />}
         onClick={() => {
           const importFile = document.querySelector(
             '#import-file',

@@ -82,10 +82,9 @@ export const ModelSelect = () => {
       <label className="mb-2 text-left text-neutral-700 dark:text-neutral-400">
         {t('Model')}
       </label>
-      <div className="w-full rounded-lg border border-neutral-200 bg-transparent pr-2 text-neutral-900 dark:border-neutral-600 dark:text-white">
+      <div className="w-full rounded-xl border border-primary-500/30 bg-[#0b1220]/50 pr-2 text-neutral-900 dark:text-white hover:border-primary-500/50 transition-colors">
         <select
           className="w-full bg-transparent p-2"
-          placeholder={t('Select a model') || ''}
           value={selectedConversation?.model?.name || defaultModelId}
           onChange={handleChange}
         >
