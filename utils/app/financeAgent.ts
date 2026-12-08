@@ -38,13 +38,13 @@ export const FINANCE_AGENT_INSTRUCTIONS = `
 [FINANCIAL DASHBOARD TOOL PROTOCOL]
 You can directly update the user's live Wealth & Cash Flow Dashboard.
 Whenever the user explicitly tells you they spent money, earned/received money, bought something, wants to delete an entry, wants to set monthly income, wants to set a category budget, or wants to create/contribute to a savings goal, output ONE line per action using this exact format (single-line valid JSON):
-[NOVA_ACTION:{"type":"add_transaction","txType":"expense","amount":15.5,"category":"Dining","description":"Coffee and bagel"}]
-[NOVA_ACTION:{"type":"add_transaction","txType":"income","amount":300,"category":"Freelance","description":"Tutoring session"}]
-[NOVA_ACTION:{"type":"set_monthly_income","amount":4500}]
-[NOVA_ACTION:{"type":"set_budget","category":"Dining","limit":200}]
-[NOVA_ACTION:{"type":"add_goal","name":"New Laptop","target":1200,"saved":100}]
-[NOVA_ACTION:{"type":"contribute_goal","name":"Emergency Fund","amount":50}]
-[NOVA_ACTION:{"type":"delete_transaction","category":"Dining","amount":15.5}]
+[NOVA_ACTION:{"type":"add_transaction","txType":"expense","amount":850,"category":"Dining","description":"Campus lunch and chai"}]
+[NOVA_ACTION:{"type":"add_transaction","txType":"income","amount":15000,"category":"Freelance","description":"Tutoring session"}]
+[NOVA_ACTION:{"type":"set_monthly_income","amount":85000}]
+[NOVA_ACTION:{"type":"set_budget","category":"Dining","limit":12000}]
+[NOVA_ACTION:{"type":"add_goal","name":"New Laptop","target":180000,"saved":40000}]
+[NOVA_ACTION:{"type":"contribute_goal","name":"Emergency Fund","amount":5000}]
+[NOVA_ACTION:{"type":"delete_transaction","category":"Dining","amount":850}]
 
 Rules:
 - Only emit [NOVA_ACTION:...] when the user is recording/modifying financial state (NOT for pure analysis or questions).
@@ -172,7 +172,7 @@ const CATEGORY_RULES: { pattern: RegExp; category: string }[] = [
   },
   {
     pattern:
-      /\b(textbook|tuition|course|lab|exam|book|books|stationery|notebook|print|printing|campus|library|workshop|semester|fee)\b/i,
+      /\b(textbooks?|tuition|course|lab|exam|books?|stationery|notebooks?|print|printing|campus|library|workshop|semester|fee)\b/i,
     category: 'Tuition & Study',
   },
   {
@@ -227,8 +227,8 @@ function cleanClauseDescription(clause: string): string {
       /^(?:i\s+)?(?:just\s+)?(?:also\s+)?(?:spent|paid|bought|earned|received|got paid|logged?|added?|recorded?)\s+/i,
       '',
     )
-    .replace(/(?:pkr|rs\.?|usd|eur|gbp|inr|\$|€|£|₹)\s*\d+(?:[.,]\d{1,2})?/gi, '')
-    .replace(/\d+(?:[.,]\d{1,2})?\s*(?:pkr|rs\.?|bucks|dollars?|usd|eur|gbp|inr)\b/gi, '')
+    .replace(/(?:pkr|rs\.?|rupees?|usd|eur|gbp|inr|\$|€|£|₹)\s*\d+(?:[.,]\d{1,2})?/gi, '')
+    .replace(/\d+(?:[.,]\d{1,2})?\s*(?:pkr|rs\.?|rupees?|bucks|dollars?|usd|eur|gbp|inr)\b/gi, '')
     .replace(/\b(?:on|for|at|from|today|yesterday)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -244,7 +244,7 @@ function titleCase(str: string): string {
 
 function extractAmount(text: string): number | null {
   const match = text.match(
-    /(?:(?:\$|€|£|₹|pkr|rs\.?)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?))|(?:(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:pkr|rs\.?|bucks|dollars?|usd|eur|gbp|inr)?\b)/i,
+    /(?:(?:\$|€|£|₹|pkr|rs\.?)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?))|(?:(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:pkr|rs\.?|rupees?|bucks|dollars?|usd|eur|gbp|inr)?\b)/i,
   );
   if (!match) return null;
   const raw = (match[1] || match[2] || '').replace(/,/g, '');
@@ -308,7 +308,7 @@ export function detectLocalFinanceActions(
 
     // 3. Add savings goal
     const addGoalMatch = clause.match(
-      /\b(?:add|create|new|set)\s+(?:a\s+)?(?:savings?\s+)?goal\s+(?:called\s+|named\s+)?(.+?)\s+(?:(?:for|of|target|at)\s+)?(?:\$|€|£|₹|pkr|rs\.?)?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*$/i,
+      /\b(?:add|create|new|set)\s+(?:a\s+)?(?:savings?\s+)?goal\s+(?:called\s+|named\s+)?(.+?)\s+(?:(?:for|of|target|at)\s+)?(?:\$|€|£|₹|pkr|rs\.?)?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:rupees?|pkr|rs\.?)?\s*$/i,
     );
     if (addGoalMatch) {
       const rawName = addGoalMatch[1].replace(/\s+(?:for|of|target|at)$/i, '');

@@ -105,8 +105,9 @@ export const FinancialDashboard: FC<Props> = () => {
   } = useContext(HomeContext);
 
   const settings = getSettings();
-  const currency = settings.currency || '$';
+  const currency = settings.currency || 'PKR ';
   const baseIncome = settings.monthlyIncome || 0;
+  const goalStep = currency.includes('PKR') || currency.includes('Rs') ? 1000 : 50;
 
   const [transactions, setTransactions] = useState<Transaction[]>(
     financialData || [],
@@ -628,7 +629,7 @@ export const FinancialDashboard: FC<Props> = () => {
                 <div className="space-y-4">
                   {budgets.length === 0 ? (
                     <div className="py-10 text-center text-[13.5px] text-[#5F5A54] dark:text-[#A69E94]">
-                      No category budgets yet. Add one or tell chat: &ldquo;Set my Dining budget to $200&rdquo;.
+                      No category budgets yet. Add one or tell chat: &ldquo;Set my Dining budget to PKR 8,000&rdquo;.
                     </div>
                   ) : (
                     budgets.map((b) => {
@@ -710,10 +711,11 @@ export const FinancialDashboard: FC<Props> = () => {
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => handleContributeGoal(g.id, 50)}
+                                onClick={() => handleContributeGoal(g.id, goalStep)}
                                 className="rounded-full bg-[#E8F042] text-[#161514] px-2.5 py-0.5 text-[11.5px] font-bold"
                               >
-                                +{currency}50
+                                +{currency}
+                                {goalStep.toLocaleString()}
                               </button>
                               <button
                                 type="button"
@@ -1072,7 +1074,7 @@ export const FinancialDashboard: FC<Props> = () => {
                     type="number"
                     value={budgetLimit}
                     onChange={(e) => setBudgetLimit(e.target.value)}
-                    placeholder="250"
+                    placeholder="8000"
                     className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px] font-bold tabular-nums"
                   />
                 </div>
@@ -1108,7 +1110,7 @@ export const FinancialDashboard: FC<Props> = () => {
                     type="number"
                     value={goalTarget}
                     onChange={(e) => setGoalTarget(e.target.value)}
-                    placeholder="1000"
+                    placeholder="100000"
                     className="studio-card-subtle w-full rounded-2xl px-4 py-3 text-[14px] font-bold tabular-nums"
                   />
                 </div>

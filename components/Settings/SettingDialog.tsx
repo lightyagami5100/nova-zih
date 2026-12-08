@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void;
 }
 
-const CURRENCIES = ['$', '€', '£', 'PKR ', '₹', 'AED ', '¥'];
+const CURRENCIES = ['PKR ', 'Rs. ', '$', '€', '£', '₹', 'AED ', '¥'];
 
 export const SettingDialog: FC<Props> = ({ open, onClose }) => {
   const { t } = useTranslation('settings');
@@ -62,7 +62,11 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
     setTestingConn(true);
     setTestResult(null);
     try {
-      const health = await getHealth(state.ollamaHost || '');
+      const target =
+        state.connectionMode === 'browser-local'
+          ? state.browserLocalHost || 'http://127.0.0.1:11434'
+          : state.ollamaHost || '';
+      const health = await getHealth(target);
       if (health.ok) {
         setTestResult(`Connected • Ollama ${health.version || ''} (${health.host})`);
       } else {
@@ -161,38 +165,104 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
               <span>AI Engine Connection</span>
             </div>
 
-            <div>
-              <label className="block text-xs text-[#5F5A54] dark:text-[#A69E94] mb-1">
-                Ollama Host URL (leave blank for default http://127.0.0.1:11434 or https://ollama.com for Cloud)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={state.ollamaHost || ''}
-                  onChange={(e) =>
-                    dispatch({ field: 'ollamaHost', value: e.target.value })
-                  }
-                  placeholder="http://127.0.0.1:11434"
-                  className="studio-card-subtle flex-1 rounded-2xl px-3.5 py-2 text-xs font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={handleTestConnection}
-                  disabled={testingConn}
-                  className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-xs font-bold shrink-0"
-                >
-                  {testingConn ? 'Testing...' : 'Test'}
-                </button>
-              </div>
-              <p className="mt-1.5 text-[11px] text-[#5F5A54] dark:text-[#A69E94]">
-                For cloud deployments, configure <code className="font-mono">OLLAMA_HOST=https://ollama.com</code> and <code className="font-mono">OLLAMA_API_KEY</code> on the server.
-              </p>
-              {testResult && (
-                <div className="mt-1.5 text-xs font-semibold text-[#F48444]">
-                  {testResult}
-                </div>
-              )}
+            <div className="liquid-segment grid grid-cols-2 gap-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => dispatch({ field: 'connectionMode', value: 'server' })}
+                className={`rounded-full py-2 transition-all ${
+                  state.connectionMode !== 'browser-local'
+                    ? 'liquid-segment-active'
+                    : 'text-[#5F5A54] dark:text-[#A69E94]'
+                }`}
+              >
+                Hosted / Cloud AI
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({ field: 'connectionMode', value: 'browser-local' })
+                }
+                className={`rounded-full py-2 transition-all ${
+                  state.connectionMode === 'browser-local'
+                    ? 'liquid-segment-active'
+                    : 'text-[#5F5A54] dark:text-[#A69E94]'
+                }`}
+              >
+                My Device Local Ollama
+              </button>
             </div>
+
+            {state.connectionMode === 'browser-local' ? (
+              <div>
+                <label className="block text-xs text-[#5F5A54] dark:text-[#A69E94] mb-1">
+                  Your Local Loopback Ollama URL (browser connects directly to your PC)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={state.browserLocalHost || 'http://127.0.0.1:11434'}
+                    onChange={(e) =>
+                      dispatch({ field: 'browserLocalHost', value: e.target.value })
+                    }
+                    placeholder="http://127.0.0.1:11434"
+                    className="studio-card-subtle flex-1 rounded-2xl px-3.5 py-2 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleTestConnection}
+                    disabled={testingConn}
+                    className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-xs font-bold shrink-0"
+                  >
+                    {testingConn ? 'Testing...' : 'Test'}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#5F5A54] dark:text-[#A69E94]">
+                  Run Ollama on your device with{' '}
+                  <code className="font-mono">OLLAMA_ORIGINS=&quot;*&quot; ollama serve</code>{' '}
+                  to chat with your own local models from the live website.
+                </p>
+                {testResult && (
+                  <div className="mt-1.5 text-xs font-semibold text-[#F48444]">
+                    {testResult}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs text-[#5F5A54] dark:text-[#A69E94] mb-1">
+                  Ollama Host URL (leave blank for server default)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={state.ollamaHost || ''}
+                    onChange={(e) =>
+                      dispatch({ field: 'ollamaHost', value: e.target.value })
+                    }
+                    placeholder="http://127.0.0.1:11434"
+                    className="studio-card-subtle flex-1 rounded-2xl px-3.5 py-2 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleTestConnection}
+                    disabled={testingConn}
+                    className="rounded-full bg-[#161514] text-[#FAF7F2] dark:bg-[#E8F042] dark:text-[#161514] px-4 py-2 text-xs font-bold shrink-0"
+                  >
+                    {testingConn ? 'Testing...' : 'Test'}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#5F5A54] dark:text-[#A69E94]">
+                  Cloud deployment uses server <code className="font-mono">OLLAMA_HOST</code> and{' '}
+                  <code className="font-mono">OLLAMA_API_KEY</code>. Switch to{' '}
+                  <strong>My Device Local Ollama</strong> above if you want your browser to use your own local models.
+                </p>
+                {testResult && (
+                  <div className="mt-1.5 text-xs font-semibold text-[#F48444]">
+                    {testResult}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Financial Profile */}
@@ -202,7 +272,7 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                 Currency
               </label>
               <select
-                value={state.currency || '$'}
+                value={state.currency || 'PKR '}
                 onChange={(e) =>
                   dispatch({ field: 'currency', value: e.target.value })
                 }
@@ -229,7 +299,7 @@ export const SettingDialog: FC<Props> = ({ open, onClose }) => {
                     value: e.target.value ? parseFloat(e.target.value) : undefined,
                   })
                 }
-                placeholder="5000"
+                placeholder="85000"
                 className="w-full rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2 text-xs tabular-nums"
               />
             </div>

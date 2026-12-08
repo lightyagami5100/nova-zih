@@ -1,4 +1,5 @@
 export type PresetMode = 'precise' | 'balanced' | 'creative';
+export type ConnectionMode = 'server' | 'browser-local';
 
 export interface Settings {
   theme: 'light' | 'dark';
@@ -8,6 +9,8 @@ export interface Settings {
   currency?: string;
   longTermMemory?: string;
   ollamaHost?: string;
+  connectionMode?: ConnectionMode;
+  browserLocalHost?: string;
   defaultPreset?: PresetMode;
   soundEnabled?: boolean;
 }

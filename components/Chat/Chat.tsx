@@ -33,6 +33,7 @@ import {
   DEFAULT_TOP_P,
 } from '@/utils/app/const';
 import { getEndpoint } from '@/utils/app/api';
+import { streamBrowserOllamaChat } from '@/utils/app/browserOllama';
 import { saveConversation, saveConversations } from '@/utils/app/conversation';
 import {
   FINANCE_AGENT_INSTRUCTIONS,
@@ -142,7 +143,7 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
     (payloads: FinanceActionPayload[]): ExecutedFinanceAction[] => {
       if (!payloads || payloads.length === 0) return [];
       const settings = getSettings();
-      const currency = settings.currency || '$';
+      const currency = settings.currency || 'PKR ';
       const today = new Date().toISOString().split('T')[0];
 
       let nextTransactions = [...financialData];
@@ -630,12 +631,22 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
       };
 
       try {
-        const response = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify(chatBody),
-        });
+        const response =
+          settings.connectionMode === 'browser-local'
+            ? await streamBrowserOllamaChat({
+                host: settings.browserLocalHost,
+                model: chatBody.model,
+                system: chatBody.system,
+                messages: chatBody.messages ?? [],
+                options: chatBody.options,
+                signal: controller.signal,
+              })
+            : await fetch(getEndpoint(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify(chatBody),
+              });
 
         if (!response.ok) {
           homeDispatch({ field: 'loading', value: false });
@@ -907,12 +918,12 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
   const starterCards = [
     {
       title: 'Log Expense & Wealth',
-      subtitle: '"I spent $14.50 on campus lunch and $9 on Uber"',
+      subtitle: '"I spent PKR 850 on campus lunch and PKR 450 on Careem"',
       finance: true,
       cardClass: 'studio-card-ink',
       buttonClass: 'bg-white/15 text-white',
       subClass: 'text-white/70',
-      prompt: 'I spent $14.50 on campus lunch and $9 on Uber today.',
+      prompt: 'I spent PKR 850 on campus lunch and PKR 450 on Careem today.',
     },
     {
       title: 'Audit Health Score',
@@ -1048,24 +1059,12 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
         {selectedConversation?.messages.length === 0 ? (
           <div className="mx-auto flex max-w-[820px] flex-col items-center px-6 pt-5 sm:pt-10 pb-8">
             {/* Chromatic Intelligence Orb */}
-            <div className="mb-5 flex flex-col items-center gap-3">
+            <div className="mb-5 flex flex-col items-center">
               <div className="nova-orb h-14 w-14 flex items-center justify-center">
                 <div className="nova-orb-inner flex items-center justify-center">
                   <IconSparkles size={20} className="text-[#E8F042]" />
                 </div>
               </div>
-              <span className="studio-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12px] font-semibold">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    ollamaHealth?.ok ? 'bg-emerald-500' : 'bg-[#F48444]'
-                  }`}
-                />
-                <span>
-                  {ollamaHealth?.ok
-                    ? `NOVA Ready • ${ollamaHealth.version || 'Connected'}`
-                    : 'Standby • Instant Expense Parser Active'}
-                </span>
-              </span>
             </div>
 
             <h1 className="text-center text-4xl sm:text-[46px] font-bold tracking-[-0.03em] leading-[1.08]">
@@ -1074,10 +1073,6 @@ export const Chat = memo(({ stopConversationRef }: Props) => {
                 What shall we build?
               </span>
             </h1>
-
-            <p className="mt-3.5 max-w-xl text-center text-[15px] leading-relaxed text-[#5F5A54] dark:text-[#A69E94]">
-              Log expenses conversationally to update Wealth, quiz yourself from local PDFs, and run private AI workflows.
-            </p>
 
             {ollamaHealth && !ollamaHealth.ok && (
               <div className="mt-6 studio-card w-full rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[#F48444]/40">

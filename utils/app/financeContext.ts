@@ -207,7 +207,7 @@ export function buildFinancialSummary(
   budgets: CategoryBudget[] = [],
   goals: SavingsGoal[] = [],
 ): string {
-  const currency = settings?.currency || '$';
+  const currency = settings?.currency || 'PKR ';
   const metrics = computeFinancialMetrics(transactions, settings);
   const health = computeFinancialHealth(transactions, budgets, goals, settings);
   const recent = transactions

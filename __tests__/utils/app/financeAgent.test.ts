@@ -103,6 +103,38 @@ describe('financeAgent', () => {
       );
       expect(absurd.actions).toHaveLength(0);
     });
+
+    it('parses PKR, Rs., and rupees amounts cleanly without leaving currency words in descriptions', () => {
+      const actions = detectLocalFinanceActions(
+        'I spent PKR 850 on biryani and Rs. 450 on Careem',
+      );
+      expect(actions).toHaveLength(2);
+      expect(actions[0]).toMatchObject({
+        type: 'add_transaction',
+        txType: 'expense',
+        amount: 850,
+        category: 'Dining',
+        description: 'Biryani',
+      });
+      expect(actions[1]).toMatchObject({
+        type: 'add_transaction',
+        txType: 'expense',
+        amount: 450,
+        category: 'Transport',
+        description: 'Careem',
+      });
+
+      const rupeeActions = detectLocalFinanceActions(
+        'I spent 1200 rupees on textbooks',
+      );
+      expect(rupeeActions[0]).toMatchObject({
+        type: 'add_transaction',
+        txType: 'expense',
+        amount: 1200,
+        category: 'Tuition & Study',
+        description: 'Textbooks',
+      });
+    });
   });
 });
 

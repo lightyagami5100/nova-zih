@@ -4,8 +4,10 @@ const STORAGE_KEY = 'settings';
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
-  currency: '$',
+  currency: 'PKR ',
   ollamaHost: '',
+  connectionMode: 'server',
+  browserLocalHost: 'http://127.0.0.1:11434',
   defaultPreset: 'balanced',
   soundEnabled: true,
   savingsGoalPercent: 20,

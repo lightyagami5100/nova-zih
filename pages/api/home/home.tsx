@@ -239,25 +239,36 @@ const Home = ({ defaultModelId }: Props) => {
   const loadDemoWorkspace = useCallback(() => {
     const month = new Date().toISOString().slice(0, 7);
     const demoTx: Transaction[] = [
-      { id: 'demo-1', date: `${month}-01`, category: 'Scholarship', amount: 2100, type: 'income', description: 'Merit Grant & Stipend' },
-      { id: 'demo-2', date: `${month}-02`, category: 'Rent', amount: 680, type: 'expense', description: 'Student Housing' },
-      { id: 'demo-3', date: `${month}-04`, category: 'Tuition & Study', amount: 135, type: 'expense', description: 'Algorithms Textbook & Lab Kit' },
-      { id: 'demo-4', date: `${month}-05`, category: 'Groceries', amount: 120, type: 'expense', description: 'Weekly Groceries' },
-      { id: 'demo-5', date: `${month}-06`, category: 'Freelance', amount: 480, type: 'income', description: 'Campus Web Portal Freelance' },
-      { id: 'demo-6', date: `${month}-07`, category: 'Dining', amount: 34.5, type: 'expense', description: 'Coffee & Study Group Pizza' },
-      { id: 'demo-7', date: `${month}-08`, category: 'Transport', amount: 22, type: 'expense', description: 'Metro Pass Top-Up' },
+      { id: 'demo-1', date: `${month}-01`, category: 'Scholarship', amount: 50000, type: 'income', description: 'Merit Grant & Stipend' },
+      { id: 'demo-2', date: `${month}-02`, category: 'Rent', amount: 18000, type: 'expense', description: 'Student Housing' },
+      { id: 'demo-3', date: `${month}-04`, category: 'Tuition & Study', amount: 4500, type: 'expense', description: 'Algorithms Textbook & Lab Kit' },
+      { id: 'demo-4', date: `${month}-05`, category: 'Groceries', amount: 6800, type: 'expense', description: 'Weekly Groceries' },
+      { id: 'demo-5', date: `${month}-06`, category: 'Freelance', amount: 24000, type: 'income', description: 'Campus Web Portal Freelance' },
+      { id: 'demo-6', date: `${month}-07`, category: 'Dining', amount: 1650, type: 'expense', description: 'Campus Lunch & Chai' },
+      { id: 'demo-7', date: `${month}-08`, category: 'Transport', amount: 2200, type: 'expense', description: 'Careem & Metro Commute' },
     ];
     const demoBudgets: CategoryBudget[] = [
-      { category: 'Rent', limit: 700 },
-      { category: 'Groceries', limit: 250 },
-      { category: 'Dining', limit: 140 },
-      { category: 'Transport', limit: 80 },
-      { category: 'Tuition & Study', limit: 200 },
+      { category: 'Rent', limit: 20000 },
+      { category: 'Groceries', limit: 12000 },
+      { category: 'Dining', limit: 8000 },
+      { category: 'Transport', limit: 5000 },
+      { category: 'Tuition & Study', limit: 8000 },
     ];
     const demoGoals: SavingsGoal[] = [
-      { id: 'demo-g1', name: 'Emergency Fund', target: 2500, saved: 1150 },
-      { id: 'demo-g2', name: 'Graduation Capstone Hardware', target: 1200, saved: 680 },
+      { id: 'demo-g1', name: 'Emergency Fund', target: 120000, saved: 55000 },
+      { id: 'demo-g2', name: 'Graduation Capstone Hardware', target: 180000, saved: 85000 },
     ];
+
+    try {
+      const rawSettings = localStorage.getItem('settings');
+      const parsedSettings = rawSettings ? JSON.parse(rawSettings) : {};
+      localStorage.setItem(
+        'settings',
+        JSON.stringify({ ...parsedSettings, currency: 'PKR ' }),
+      );
+    } catch {
+      // ignore storage errors
+    }
 
     const studyText = [
       'Operating Systems & Local AI Architecture Notes:',

@@ -1,6 +1,13 @@
 import { useCallback } from 'react';
 
 import { useFetch } from '@/hooks/useFetch';
+import {
+  deleteBrowserOllamaModel,
+  getBrowserOllamaHealth,
+  getBrowserOllamaModelDetails,
+  getBrowserOllamaModels,
+  pullBrowserOllamaModel,
+} from '@/utils/app/browserOllama';
 import { getSettings } from '@/utils/app/settings';
 import { parseNdjsonLines } from '@/utils/server/ndjson';
 import { OllamaHealth, OllamaModel, OllamaModelDetail } from '@/types/ollama';
@@ -28,6 +35,10 @@ const useApiService = () => {
   const fetchService = useFetch();
 
   const getModels = useCallback((): Promise<OllamaModel[]> => {
+    const settings = getSettings();
+    if (settings.connectionMode === 'browser-local') {
+      return getBrowserOllamaModels(settings.browserLocalHost);
+    }
     return fetchService.get(`/api/models`, {
       headers: buildHeaders(),
     });
@@ -35,6 +46,10 @@ const useApiService = () => {
 
   const getModelDetails = useCallback(
     (name: string): Promise<OllamaModelDetail> => {
+      const settings = getSettings();
+      if (settings.connectionMode === 'browser-local') {
+        return getBrowserOllamaModelDetails(name, settings.browserLocalHost);
+      }
       return fetchService.post(`/api/modeldetails`, {
         headers: buildHeaders(),
         body: { name },
@@ -45,6 +60,10 @@ const useApiService = () => {
 
   const getHealth = useCallback(
     (overrideHost?: string): Promise<OllamaHealth> => {
+      const settings = getSettings();
+      if (settings.connectionMode === 'browser-local') {
+        return getBrowserOllamaHealth(overrideHost || settings.browserLocalHost);
+      }
       const headers = buildHeaders();
       if (overrideHost !== undefined) {
         if (overrideHost.trim()) {
@@ -60,6 +79,10 @@ const useApiService = () => {
 
   const deleteModel = useCallback(
     (name: string): Promise<{ ok: boolean; name: string }> => {
+      const settings = getSettings();
+      if (settings.connectionMode === 'browser-local') {
+        return deleteBrowserOllamaModel(name, settings.browserLocalHost);
+      }
       return fetchService.post(`/api/delete-model`, {
         headers: buildHeaders(),
         body: { name },
@@ -74,6 +97,15 @@ const useApiService = () => {
       onProgress: (ev: PullProgressEvent) => void,
       signal?: AbortSignal,
     ): Promise<void> => {
+      const settings = getSettings();
+      if (settings.connectionMode === 'browser-local') {
+        return pullBrowserOllamaModel(
+          name,
+          onProgress,
+          signal,
+          settings.browserLocalHost,
+        );
+      }
       const res = await fetch('/api/pull', {
         method: 'POST',
         headers: buildHeaders(),

@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 
 import HomeContext from '@/pages/api/home/home.context';
 import useApiService, { PullProgressEvent } from '@/services/useApiService';
+import { getSettings, saveSettings } from '@/utils/app/settings';
 import { OllamaModel, OllamaModelDetail } from '@/types/ollama';
 
 const RECOMMENDED_MODELS = [
@@ -202,16 +203,37 @@ export const ModelsHub: FC = () => {
           </div>
         </div>
 
-        {/* Cloud Deployment Notice Banner */}
-        <div className="studio-card-ink rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Connection Mode Banner */}
+        <div className="studio-card-ink rounded-[28px] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="text-[13.5px] leading-relaxed">
             <div className="font-bold text-[#E8F042] mb-1">
-              Running on Cloud Ollama? Zero Laptop Tunnel Required
+              Use Cloud AI or Connect Your Own Local Ollama Models
             </div>
             <p className="text-white/75">
-              Set <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_HOST=https://ollama.com</code> and <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_API_KEY</code> in your hosting environment (e.g. Vercel), and NOVA authenticates server-side automatically.
+              Default uses hosted/cloud inference (<code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_HOST</code> + <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_API_KEY</code>). To run models saved on <strong>your own PC</strong> directly from this site, run <code className="font-mono bg-white/10 px-1.5 py-0.5 rounded">OLLAMA_ORIGINS=&quot;*&quot; ollama serve</code> and switch mode below.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              const current = getSettings();
+              const nextMode =
+                current.connectionMode === 'browser-local' ? 'server' : 'browser-local';
+              saveSettings({ ...current, connectionMode: nextMode });
+              toast.success(
+                nextMode === 'browser-local'
+                  ? 'Switched to Browser-Direct Local Ollama (127.0.0.1:11434)'
+                  : 'Switched to Hosted / Server Ollama',
+              );
+              refetchHealth();
+              refetchModels();
+            }}
+            className="shrink-0 rounded-full bg-[#E8F042] text-[#161514] px-4 py-2 text-xs font-bold hover:opacity-90"
+          >
+            {getSettings().connectionMode === 'browser-local'
+              ? 'Using My Local Ollama ↻'
+              : 'Use My Device Ollama ↗'}
+          </button>
         </div>
 
         {/* Pull / Install Model Card */}

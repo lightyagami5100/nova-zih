@@ -691,7 +691,7 @@ export const ChatInput = ({
               <textarea
                 ref={textareaRef}
                 className="flex-1 resize-none border-0 bg-transparent py-2 text-[15.5px] leading-relaxed placeholder-[#5F5A54]/75 dark:placeholder-[#A69E94]/70 focus:outline-none"
-                placeholder="Ask anything... (or 'I spent $14 on coffee')"
+                placeholder="Ask anything..."
                 value={content}
                 rows={1}
                 onCompositionStart={() => setIsTyping(true)}

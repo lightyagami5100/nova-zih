@@ -99,6 +99,118 @@ export const useHomeInitialization = (
           }
         }
 
+        const todayMonth = new Date().toISOString().slice(0, 7);
+        const pkrSampleData: Transaction[] = [
+          {
+            id: 'seed-1',
+            date: `${todayMonth}-02`,
+            category: 'Scholarship',
+            amount: 45000,
+            type: 'income',
+            description: 'Semester Stipend',
+          },
+          {
+            id: 'seed-2',
+            date: `${todayMonth}-03`,
+            category: 'Rent',
+            amount: 18000,
+            type: 'expense',
+            description: 'Student Hostel & Housing',
+          },
+          {
+            id: 'seed-3',
+            date: `${todayMonth}-05`,
+            category: 'Groceries',
+            amount: 6500,
+            type: 'expense',
+            description: 'Weekly Market & Produce',
+          },
+          {
+            id: 'seed-4',
+            date: `${todayMonth}-06`,
+            category: 'Utilities',
+            amount: 3200,
+            type: 'expense',
+            description: 'Fiber & Mobile Plan',
+          },
+          {
+            id: 'seed-5',
+            date: `${todayMonth}-07`,
+            category: 'Freelance',
+            amount: 22000,
+            type: 'income',
+            description: 'UI Design Sprint',
+          },
+          {
+            id: 'seed-6',
+            date: `${todayMonth}-08`,
+            category: 'Dining',
+            amount: 1450,
+            type: 'expense',
+            description: 'Campus Lunch & Chai',
+          },
+        ];
+
+        const pkrDefaultBudgets: CategoryBudget[] = [
+          { category: 'Rent', limit: 20000 },
+          { category: 'Groceries', limit: 12000 },
+          { category: 'Dining', limit: 8000 },
+          { category: 'Transport', limit: 5000 },
+          { category: 'Utilities', limit: 4500 },
+        ];
+
+        const pkrDefaultGoals: SavingsGoal[] = [
+          {
+            id: 'goal-emergency',
+            name: 'Emergency Fund',
+            target: 100000,
+            saved: 42000,
+          },
+          {
+            id: 'goal-laptop',
+            name: 'New Workstation',
+            target: 185000,
+            saved: 65000,
+          },
+        ];
+
+        // One-time currency migration to PKR Rupees (preserves custom user entries)
+        if (!localStorage.getItem('novaPkrMigrated_v1')) {
+          localStorage.setItem('novaPkrMigrated_v1', '1');
+          try {
+            const rawSettings = localStorage.getItem('settings');
+            const parsedSettings = rawSettings ? JSON.parse(rawSettings) : {};
+            if (!parsedSettings.currency || parsedSettings.currency === '$') {
+              localStorage.setItem(
+                'settings',
+                JSON.stringify({ ...parsedSettings, currency: 'PKR ' }),
+              );
+            }
+          } catch {
+            // ignore settings migration error
+          }
+
+          try {
+            const rawTx = localStorage.getItem('financialData');
+            const parsedTx = rawTx ? (JSON.parse(rawTx) as Transaction[]) : null;
+            const onlySampleRows =
+              !parsedTx ||
+              parsedTx.length === 0 ||
+              parsedTx.every(
+                (t) =>
+                  typeof t.id === 'string' &&
+                  (t.id.startsWith('seed-') || t.id.startsWith('demo-')),
+              );
+            if (onlySampleRows) {
+              localStorage.setItem('financialData', JSON.stringify(pkrSampleData));
+              localStorage.setItem('novaBudgets', JSON.stringify(pkrDefaultBudgets));
+              localStorage.setItem('novaSavingsGoals', JSON.stringify(pkrDefaultGoals));
+            }
+          } catch {
+            // ignore financial migration error
+          }
+        }
+
         const financialData = localStorage.getItem('financialData');
         if (financialData) {
           try {
@@ -107,59 +219,8 @@ export const useHomeInitialization = (
             console.error('Failed to parse financial data', e);
           }
         } else {
-          const todayMonth = new Date().toISOString().slice(0, 7);
-          const sampleData: Transaction[] = [
-            {
-              id: 'seed-1',
-              date: `${todayMonth}-02`,
-              category: 'Scholarship',
-              amount: 1800,
-              type: 'income',
-              description: 'Semester Stipend',
-            },
-            {
-              id: 'seed-2',
-              date: `${todayMonth}-03`,
-              category: 'Rent',
-              amount: 650,
-              type: 'expense',
-              description: 'Campus Housing',
-            },
-            {
-              id: 'seed-3',
-              date: `${todayMonth}-05`,
-              category: 'Groceries',
-              amount: 145,
-              type: 'expense',
-              description: 'Weekly Market & Produce',
-            },
-            {
-              id: 'seed-4',
-              date: `${todayMonth}-06`,
-              category: 'Utilities',
-              amount: 65,
-              type: 'expense',
-              description: 'Fiber & Mobile Plan',
-            },
-            {
-              id: 'seed-5',
-              date: `${todayMonth}-07`,
-              category: 'Freelance',
-              amount: 420,
-              type: 'income',
-              description: 'UI Design Sprint',
-            },
-            {
-              id: 'seed-6',
-              date: `${todayMonth}-08`,
-              category: 'Dining',
-              amount: 42,
-              type: 'expense',
-              description: 'Coffee & Campus Lunch',
-            },
-          ];
-          dispatch({ field: 'financialData', value: sampleData });
-          localStorage.setItem('financialData', JSON.stringify(sampleData));
+          dispatch({ field: 'financialData', value: pkrSampleData });
+          localStorage.setItem('financialData', JSON.stringify(pkrSampleData));
         }
 
         const budgetsRaw = localStorage.getItem('novaBudgets');
@@ -170,14 +231,8 @@ export const useHomeInitialization = (
             console.error('Failed to parse budgets', e);
           }
         } else {
-          const defaultBudgets: CategoryBudget[] = [
-            { category: 'Rent', limit: 700 },
-            { category: 'Groceries', limit: 250 },
-            { category: 'Dining', limit: 150 },
-            { category: 'Utilities', limit: 100 },
-          ];
-          dispatch({ field: 'budgets', value: defaultBudgets });
-          localStorage.setItem('novaBudgets', JSON.stringify(defaultBudgets));
+          dispatch({ field: 'budgets', value: pkrDefaultBudgets });
+          localStorage.setItem('novaBudgets', JSON.stringify(pkrDefaultBudgets));
         }
 
         const goalsRaw = localStorage.getItem('novaSavingsGoals');
@@ -188,22 +243,8 @@ export const useHomeInitialization = (
             console.error('Failed to parse savings goals', e);
           }
         } else {
-          const defaultGoals: SavingsGoal[] = [
-            {
-              id: 'goal-emergency',
-              name: 'Emergency Fund',
-              target: 2000,
-              saved: 850,
-            },
-            {
-              id: 'goal-laptop',
-              name: 'New Workstation',
-              target: 1400,
-              saved: 520,
-            },
-          ];
-          dispatch({ field: 'savingsGoals', value: defaultGoals });
-          localStorage.setItem('novaSavingsGoals', JSON.stringify(defaultGoals));
+          dispatch({ field: 'savingsGoals', value: pkrDefaultGoals });
+          localStorage.setItem('novaSavingsGoals', JSON.stringify(pkrDefaultGoals));
         }
 
         const docsRaw = localStorage.getItem('novaKnowledgeDocs');
