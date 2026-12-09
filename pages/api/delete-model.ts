@@ -1,4 +1,8 @@
-import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
+import {
+  buildOllamaHeaders,
+  resolveOllamaHost,
+  safeEdgeFetch,
+} from '@/utils/server/ollamaHost';
 
 export const config = {
   runtime: 'edge',
@@ -26,11 +30,10 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const host = resolveOllamaHost(req, ollamaHost);
-    const response = await fetch(`${host}/api/delete`, {
+    const response = await safeEdgeFetch(`${host}/api/delete`, {
       method: 'DELETE',
       headers: buildOllamaHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name: name.trim() }),
-      redirect: 'error',
     });
 
     if (!response.ok) {

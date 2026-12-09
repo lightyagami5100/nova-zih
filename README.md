@@ -37,7 +37,7 @@
 
 ## Security Architecture
 
-- **Strict SSRF Allowlist**: Server-side Ollama host resolution restricts requests to loopback origins (`localhost`, `127.0.0.1`, `[::1]`), `OLLAMA_HOST`, or RFC1918 LAN hosts only when `ALLOW_LAN_OLLAMA=true`, with `redirect: 'error'` on upstream fetches.
+- **Strict SSRF Allowlist**: Server-side Ollama host resolution restricts requests to loopback origins (`localhost`, `127.0.0.1`, `[::1]`), `OLLAMA_HOST`, or RFC1918 LAN hosts only when `ALLOW_LAN_OLLAMA=true`, with `redirect: 'manual'` and explicit 3xx rejection on upstream Edge fetches.
 - **HTTP Security Headers**: Enforces `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`.
 - **Upload & Export Protections**: Streaming PDF byte-limit enforcement + `%PDF-` magic-byte verification, formula-injection neutralization on CSV exports, safe JSON backup import handling, and per-turn bounds on chat-triggered financial actions.
 

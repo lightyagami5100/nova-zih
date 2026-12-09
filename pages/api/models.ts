@@ -1,4 +1,8 @@
-import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
+import {
+  buildOllamaHeaders,
+  resolveOllamaHost,
+  safeEdgeFetch,
+} from '@/utils/server/ollamaHost';
 import { OllamaModel } from '@/types/ollama';
 
 export const config = {
@@ -38,13 +42,11 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const [tagsResponse, psResponse] = await Promise.all([
-      fetch(`${host}/api/tags`, {
+      safeEdgeFetch(`${host}/api/tags`, {
         headers: buildOllamaHeaders({ 'Content-Type': 'application/json' }),
-        redirect: 'error',
       }),
-      fetch(`${host}/api/ps`, {
+      safeEdgeFetch(`${host}/api/ps`, {
         headers: buildOllamaHeaders({ 'Content-Type': 'application/json' }),
-        redirect: 'error',
       }).catch(() => null),
     ]);
 

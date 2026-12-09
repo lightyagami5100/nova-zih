@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildOllamaHeaders,
+  resolveOllamaHost,
+  safeEdgeFetch,
+} from '@/utils/server/ollamaHost';
 
 function makeReq(headerHost?: string): Request {
   const headers = new Headers();
@@ -59,6 +63,31 @@ describe('buildOllamaHeaders', () => {
       'Content-Type': 'application/json',
       Authorization: 'Bearer test-cloud-token',
     });
+  });
+});
+
+describe('safeEdgeFetch', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('uses redirect: manual and rejects 3xx redirect responses', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: 'http://169.254.169.254' } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    await expect(safeEdgeFetch('http://127.0.0.1:11434/api/tags')).rejects.toThrow(
+      'Upstream redirected with HTTP 302',
+    );
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'http://127.0.0.1:11434/api/tags',
+      expect.objectContaining({ redirect: 'manual' }),
+    );
+
+    const okRes = await safeEdgeFetch('http://127.0.0.1:11434/api/tags');
+    expect(okRes.status).toBe(200);
   });
 });
 

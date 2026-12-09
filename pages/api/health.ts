@@ -1,4 +1,8 @@
-import { buildOllamaHeaders, resolveOllamaHost } from '@/utils/server/ollamaHost';
+import {
+  buildOllamaHeaders,
+  resolveOllamaHost,
+  safeEdgeFetch,
+} from '@/utils/server/ollamaHost';
 import { OllamaHealth } from '@/types/ollama';
 
 export const config = {
@@ -13,15 +17,13 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const authHeaders = buildOllamaHeaders();
     const [versionRes, psRes] = await Promise.all([
-      fetch(`${host}/api/version`, {
+      safeEdgeFetch(`${host}/api/version`, {
         headers: authHeaders,
         signal: controller.signal,
-        redirect: 'error',
       }).catch(() => null),
-      fetch(`${host}/api/ps`, {
+      safeEdgeFetch(`${host}/api/ps`, {
         headers: authHeaders,
         signal: controller.signal,
-        redirect: 'error',
       }).catch(() => null),
     ]);
 
@@ -37,10 +39,9 @@ const handler = async (req: Request): Promise<Response> => {
       }
     } else {
       // Cloud Ollama endpoints (e.g. https://ollama.com) may not serve /api/version; fall back to /api/tags
-      const tagsRes = await fetch(`${host}/api/tags`, {
+      const tagsRes = await safeEdgeFetch(`${host}/api/tags`, {
         headers: authHeaders,
         signal: controller.signal,
-        redirect: 'error',
       }).catch(() => null);
       if (tagsRes && tagsRes.ok) {
         ok = true;

@@ -93,3 +93,18 @@ export function buildOllamaHeaders(
   }
   return headers;
 }
+
+/**
+ * Edge-runtime-safe fetch wrapper that disables automatic redirects (`redirect: 'manual'`)
+ * and explicitly rejects 3xx responses to preserve SSRF protection on Vercel Edge & Node.
+ */
+export async function safeEdgeFetch(
+  url: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const res = await fetch(url, { ...init, redirect: 'manual' });
+  if (res.status >= 300 && res.status < 400) {
+    throw new Error(`Upstream redirected with HTTP ${res.status}`);
+  }
+  return res;
+}

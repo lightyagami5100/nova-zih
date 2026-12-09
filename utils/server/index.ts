@@ -1,7 +1,7 @@
 import { ChatApiMessage, GenerationOptions } from '@/types/chat';
 import { API_TIMEOUT_DURATION } from '../app/const';
 import { parseNdjsonLines } from './ndjson';
-import { buildOllamaHeaders } from './ollamaHost';
+import { buildOllamaHeaders, safeEdgeFetch } from './ollamaHost';
 
 export class OllamaError extends Error {
   constructor(message: string) {
@@ -63,7 +63,7 @@ export const OllamaStream = async ({
   if (options?.seed != null && !Number.isNaN(options.seed)) sanitizedOptions.seed = options.seed;
 
   try {
-    const res = await fetch(url, {
+    const res = await safeEdgeFetch(url, {
       headers: buildOllamaHeaders({
         Accept: 'application/x-ndjson, application/json',
         'Content-Type': 'application/json',
@@ -76,7 +76,6 @@ export const OllamaStream = async ({
         stream: true,
         options: sanitizedOptions,
       }),
-      redirect: 'error',
       signal: controller.signal,
     });
 
